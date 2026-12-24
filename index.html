@@ -215,9 +215,25 @@
   .bd-bar { height: 4px; border-radius: 99px; background: rgba(124, 170, 230, .16); overflow: hidden; }
   .bd-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #22a06b, #5be49b); transition: width .18s linear; }
   @media (max-width: 640px) {
-    .fs-float { padding: 10px 13px; font-size: 13px; }
+    .fs-float { top: auto; bottom: 8px; right: 8px; padding: 7px 10px; font-size: 12px; z-index: 9; }
+    #screenFrame:has(.boot-overlay:not(.hidden)) .fs-float { display: none; }
     .toolbar .tools { width: 100%; }
-    .toolbar .tool-btn { flex: 1; justify-content: center; padding: 11px 12px; font-size: 13.5px; }
+    .toolbar .tool-btn { flex: 1; justify-content: center; padding: 10px 8px; font-size: 12.5px; white-space: normal; line-height: 1.3; }
+    .boot-overlay { padding: 10px 12px; overflow-y: auto; align-items: flex-start; }
+    .boot-emblem { display: none; }
+    .boot-spinner { width: 22px; height: 22px; margin: 2px auto 7px; border-width: 2.5px; }
+    .boot-title { font-size: 16px; }
+    .boot-sub { font-size: 11px; margin-top: 4px; line-height: 1.45; min-height: 0; }
+    .boot-bar { margin: 9px auto 8px; height: 4px; }
+    .boot-detail { margin-top: 6px; gap: 6px; width: 100%; }
+    .bd-row { font-size: 10.5px; }
+    .bd-head { font-size: 10.5px; gap: 4px; margin-bottom: 3px; }
+    .bd-head b { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 66%; }
+    .bd-bar { height: 3px; }
+    .boot-steps { margin-top: 7px; gap: 4px; }
+    .boot-step { font-size: 9.5px; padding: 2px 6px; }
+    .boot-error { margin-top: 8px; padding: 8px 9px; font-size: 11px; line-height: 1.5; }
+    .boot-retry { margin-top: 8px; padding: 6px 12px; font-size: 12px; }
   }
 </style>
 </head>
