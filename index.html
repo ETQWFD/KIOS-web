@@ -1,772 +1,197 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIOS64 Web · 在浏览器中体验 KIOS64</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230078d4'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3EK%3C/text%3E%3C/svg%3E">
-<meta name="description" content="KIOS64 Web：基于 QEMU Wasm 的浏览器端 x86_64 虚拟机，在线体验 KIADIM 开发的 KIOS64 桌面操作系统。">
+<title>KIOS Web — 在线体验 KIOS 系统（v86 极速版）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b63d6'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23fff'%3EK%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #070d18;
-    --bg-2: #0b1628;
-    --panel: rgba(15, 29, 51, .78);
-    --panel-2: rgba(18, 36, 63, .62);
-    --line: rgba(124, 170, 230, .16);
-    --line-strong: rgba(124, 170, 230, .3);
-    --text: #eaf2ff;
-    --muted: #92a8c8;
-    --accent: #2f8fff;
-    --accent-2: #0078d4;
-    --accent-soft: rgba(47, 143, 255, .14);
-    --orange: #ff9d3f;
-    --ok: #43d483;
-    --mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    --sans: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --bg: #0b1220;
+    --panel: #121b2d;
+    --line: #26344e;
+    --text: #e8f0ff;
+    --dim: #8fa2c2;
+    --accent: #4da3ff;
+    --ok: #3fd07a;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #13233d 0%, var(--bg) 55%);
     color: var(--text);
-    font-family: var(--sans);
-    background:
-      radial-gradient(1100px 620px at 78% -12%, rgba(0, 120, 212, .28), transparent 62%),
-      radial-gradient(900px 600px at 8% 18%, rgba(255, 157, 63, .11), transparent 58%),
-      linear-gradient(160deg, #07101e 0%, #0a1730 48%, #081221 100%);
-    background-attachment: fixed;
-    -webkit-font-smoothing: antialiased;
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 14px 36px;
   }
-  a { color: #8ec5ff; text-decoration: none; }
-  a:hover { color: #c4e0ff; }
-  code { font-family: var(--mono); }
-
-  .page { max-width: 1480px; margin: 0 auto; padding: 22px clamp(16px, 3vw, 40px) 30px; }
-
-  /* ---------- Top bar ---------- */
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; }
-  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .logo {
-    width: 46px; height: 46px; border-radius: 13px; flex: 0 0 auto;
-    display: grid; place-items: center;
-    font-weight: 800; font-size: 24px; color: #fff;
-    background: linear-gradient(145deg, #36a0ff, #0064c8 68%, #004b9c);
-    box-shadow: 0 8px 24px rgba(0, 120, 212, .42), inset 0 1px 0 rgba(255,255,255,.35);
-    letter-spacing: -.5px;
+  header { text-align: center; margin-bottom: 16px; max-width: 900px; }
+  h1 { font-size: 34px; letter-spacing: 1px; color: var(--accent); font-weight: 700; }
+  header p { color: var(--dim); font-size: 14px; margin-top: 7px; line-height: 1.7; }
+  .switch { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .switch a {
+    text-decoration: none; font-size: 13px; border-radius: 999px; padding: 7px 15px;
+    border: 1px solid var(--line); color: var(--text); background: #101a2c;
   }
-  .brand h1 { margin: 0; font-size: clamp(21px, 2.2vw, 27px); line-height: 1.1; letter-spacing: -.3px; }
-  .brand p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
-  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-  .version-chip {
-    display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
-    font-size: 12px; color: #cfe3ff; border: 1px solid var(--line);
-    border-radius: 999px; background: rgba(11, 24, 45, .72); white-space: nowrap;
+  .switch a.primary { border-color: var(--accent); color: #d9ecff; background: rgba(77,163,255,.14); }
+  .frame {
+    width: min(980px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
   }
-  .version-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px rgba(67, 212, 131, .9); display: inline-block; }
-  .ghost-btn {
-    display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px;
-    border: 1px solid var(--line-strong); border-radius: 10px;
-    background: rgba(15, 31, 56, .7); color: #d9e9ff; font-size: 13px;
-    transition: .18s ease; white-space: nowrap;
+  .bar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border-bottom: 1px solid var(--line); background: #0c1524; font-size: 13px;
   }
-  .ghost-btn:hover { border-color: rgba(142, 197, 255, .65); background: rgba(31, 63, 104, .72); color: #fff; }
-  .ghost-btn svg { width: 15px; height: 15px; fill: currentColor; }
-
-  /* ---------- Layout ---------- */
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 354px; gap: 22px; align-items: start; }
-  .stage-col { min-width: 0; }
-  .screen-frame {
-    position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
-    border-radius: 16px; background: #030812;
-    border: 1px solid rgba(120, 178, 255, .24);
-    box-shadow: 0 28px 70px rgba(0, 0, 0, .58), 0 0 0 1px rgba(0,0,0,.4), 0 0 46px rgba(0, 120, 212, .14);
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  #status { color: var(--dim); flex: 1; }
+  #pct { color: var(--accent); }
+  .progress { height: 3px; background: var(--line); }
+  #barfill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #screen_container {
+    width: 100%; background: #000; display: flex; justify-content: center; align-items: center;
+    min-height: 380px; outline: none; cursor: pointer;
   }
-  #screen {
-    display: block; width: 100%; height: 100%; background: #000;
-    outline: none; cursor: none; touch-action: none;
-    image-rendering: auto;
+  #screen_container canvas { display: block; max-width: 100%; height: auto; }
+  .actions {
+    padding: 12px 14px; border-top: 1px solid var(--line);
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
   }
-  #screen:focus-visible { box-shadow: inset 0 0 0 2px rgba(87, 174, 255, .75); }
-
-  /* ---------- Boot overlay ---------- */
-  .boot-overlay {
-    position: absolute; inset: 0; z-index: 5;
-    display: flex; align-items: center; justify-content: center; padding: 22px;
-    background:
-      radial-gradient(620px 340px at 50% 22%, rgba(0, 120, 212, .22), transparent 70%),
-      linear-gradient(155deg, #081426, #07101d 72%);
-    transition: opacity .38s ease, visibility .38s ease;
+  button {
+    background: var(--accent); color: #06101f; border: 0; border-radius: 6px;
+    padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
-  .boot-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-  .boot-card { width: min(520px, 100%); text-align: center; }
-  .boot-emblem {
-    width: 74px; height: 74px; margin: 0 auto 18px; border-radius: 20px;
-    display: grid; place-items: center; font-weight: 800; font-size: 38px; color: #fff;
-    background: linear-gradient(145deg, #36a0ff, #0064c8 68%, #004b9c);
-    box-shadow: 0 14px 34px rgba(0, 120, 212, .45), inset 0 1px 0 rgba(255,255,255,.35);
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:hover { filter: brightness(1.1); }
+  .hint { color: var(--dim); font-size: 12px; }
+  .tips {
+    padding: 12px 14px; border-top: 1px solid var(--line); font-size: 12.5px;
+    color: var(--dim); line-height: 1.95; background: #0c1524;
   }
-  .boot-title { font-size: clamp(18px, 2.1vw, 23px); font-weight: 650; letter-spacing: .2px; }
-  .boot-sub { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 19px; }
-  .boot-bar { margin: 20px auto 15px; height: 5px; width: min(360px, 88%); border-radius: 99px; background: rgba(124, 170, 230, .16); overflow: hidden; }
-  .boot-bar-fill { height: 100%; width: 6%; border-radius: inherit; background: linear-gradient(90deg, #1e8cff, #6fc1ff); transition: width .45s ease; box-shadow: 0 0 12px rgba(64, 160, 255, .7); }
-  .boot-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 4px; }
-  .boot-step { font-size: 11.5px; color: #748dae; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(124, 170, 230, .12); transition: .25s ease; }
-  .boot-step.active { color: #cfe6ff; border-color: rgba(100, 177, 255, .48); background: rgba(47, 143, 255, .14); }
-  .boot-step.done { color: #7fd9aa; border-color: rgba(67, 212, 131, .28); }
-  .boot-spinner {
-    width: 30px; height: 30px; margin: 0 auto 15px; border-radius: 50%;
-    border: 3px solid rgba(124, 170, 230, .2); border-top-color: #55b0ff;
-    animation: spin .9s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .boot-error { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255, 120, 120, .36); background: rgba(120, 24, 32, .32); color: #ffd4d4; font-size: 12.5px; text-align: left; line-height: 1.6; }
-  .boot-error.show { display: block; }
-  .boot-retry { margin-top: 14px; display: none; padding: 8px 16px; border-radius: 9px; border: 1px solid rgba(124, 190, 255, .5); background: rgba(47, 143, 255, .18); color: #e6f3ff; cursor: pointer; font-size: 13px; }
-  .boot-retry.show { display: inline-flex; }
-
-  /* ---------- Status pill ---------- */
-  .status-pill {
-    position: absolute; left: 14px; bottom: 13px; z-index: 4;
-    display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px;
-    border-radius: 999px; font-size: 11.5px; color: #d6e8ff;
-    background: rgba(4, 12, 24, .72); border: 1px solid rgba(118, 174, 245, .22);
-    backdrop-filter: blur(8px); pointer-events: none; opacity: 0; transition: opacity .3s ease;
-  }
-  .status-pill.show { opacity: 1; }
-  .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 9px rgba(67,212,131,.9); }
-  .status-pill.booting .dot { background: var(--orange); box-shadow: 0 0 9px rgba(255,157,63,.9); }
-
-  /* ---------- Toolbar ---------- */
-  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; flex-wrap: wrap; }
-  .hint { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
-  .kbd { font-family: var(--mono); font-size: 11.5px; color: #d9ebff; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line-strong); background: rgba(19, 38, 66, .8); }
-  .tools { display: flex; gap: 8px; }
-  .tool-btn {
-    display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px;
-    font-size: 12.5px; color: #d7e8ff; cursor: pointer;
-    border: 1px solid var(--line-strong); border-radius: 9px; background: rgba(16, 34, 60, .76);
-    transition: .16s ease; font-family: inherit;
-  }
-  .tool-btn:hover { background: rgba(35, 72, 118, .8); border-color: rgba(142, 197, 255, .6); }
-  .tool-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-  /* ---------- Side info cards ---------- */
-  .info { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  .card { padding: 19px 19px 18px; border-radius: 15px; border: 1px solid var(--line); background: var(--panel); backdrop-filter: blur(10px); box-shadow: 0 14px 34px rgba(0, 0, 0, .22); }
-  .card h2 { margin: 0 0 13px; font-size: 15px; font-weight: 650; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
-  .card h2::before { content: ""; width: 3px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, #55b4ff, #0078d4); }
-  .card p { margin: 0 0 9px; font-size: 12.8px; line-height: 1.75; color: #b9cbe4; }
-  .card p:last-child { margin-bottom: 0; }
-  .card .muted { color: #8097b8; }
-  .card code { font-size: 12px; color: #d6ebff; background: rgba(47, 143, 255, .13); border: 1px solid rgba(100, 170, 255, .2); padding: 1.5px 6px; border-radius: 5px; white-space: nowrap; }
-  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
-  .steps li { display: flex; gap: 11px; align-items: flex-start; }
-  .steps .num { flex: 0 0 auto; width: 25px; height: 25px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #d9edff; background: rgba(47, 143, 255, .16); border: 1px solid rgba(100, 177, 255, .28); margin-top: 1px; }
-  .steps b { display: block; font-size: 13px; font-weight: 600; color: #e7f1ff; margin-bottom: 3px; }
-  .steps p { font-size: 12.3px; line-height: 1.65; margin: 0; color: #9fb5d2; }
-  .feature-list { margin: 10px 0 0; padding-left: 18px; color: #b9cde6; font-size: 12.5px; line-height: 1.8; }
-  .feature-list li { margin: 4px 0; }
-  .lang-card pre { margin: 10px 0 11px; padding: 12px 13px; border-radius: 10px; background: rgba(3, 11, 23, .72); border: 1px solid rgba(98, 151, 222, .2); overflow-x: auto; }
-  .lang-card pre code { display: block; padding: 0; border: 0; background: none; color: #a9d3ff; font-size: 12px; line-height: 1.9; white-space: pre; }
-  .lang-card pre code span { color: #6f8fb4; }
-  .lang-card .muted { padding-top: 2px; }
-  .footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(124, 170, 230, .11); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #6e86a6; font-size: 12px; }
-  .footer a { color: #8ebbe9; }
-
-  @media (max-width: 1120px) {
-    .hero { grid-template-columns: 1fr; }
-    .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
-  }
+  .tips b { color: var(--accent); }
+  .tips code { color: var(--ok); }
+  footer { color: var(--dim); font-size: 12px; margin-top: 16px; text-align: center; line-height: 1.9; }
+  footer a { color: var(--accent); text-decoration: none; }
   @media (max-width: 640px) {
-    .page { padding: 14px 12px 22px; }
-    .topbar { align-items: flex-start; }
-    .version-chip { display: none; }
-    .brand p { font-size: 12px; }
-    .screen-frame { border-radius: 12px; }
-    .card { padding: 16px; }
-    .toolbar { margin-top: 10px; }
+    h1 { font-size: 26px; }
+    body { padding: 14px 8px 26px; }
+    #screen_container { min-height: 240px; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">K</div>
-      <div>
-        <h1>KIOS64 Web</h1>
-        <p>在浏览器中直接体验 KIOS64 桌面操作系统 · 无需安装</p>
-      </div>
-    </div>
-    <div class="top-actions">
-      <span class="version-chip"><i></i>KIOS64 v2.8.0 · Taihang</span>
-      <a class="ghost-btn" href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.56.1.77-.24.77-.54v-2.08c-3.15.68-3.82-1.34-3.82-1.34-.51-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.35-2.65 5.3-5.17 5.59.41.35.77 1.04.77 2.1v3.11c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .7Z"/></svg>
-        GitHub 仓库
-      </a>
-    </div>
-  </header>
 
-  <main>
-    <section class="hero">
-      <div class="stage-col">
-        <div class="screen-frame" id="screenFrame">
-          <canvas id="screen" width="1024" height="768" tabindex="0" aria-label="KIOS64 虚拟机画面"></canvas>
+<header>
+  <h1>KIOS Web</h1>
+  <p>浏览器内直接体验 <b>KIOS 系统</b> · 与 dog 仓库相同的 v86 + zstd 分块按需加载方案，打开即可启动</p>
+  <div class="switch">
+    <a class="primary" href="./index.html">⚡ KIOS 1.0 极速版（v86 · 本页）</a>
+    <a href="./kios64.html">KIOS64 2.8.0 完整版（QEMU Wasm · 中文桌面）→</a>
+  </div>
+</header>
 
-          <div class="boot-overlay" id="bootOverlay">
-            <div class="boot-card">
-              <div class="boot-emblem" aria-hidden="true">K</div>
-              <div class="boot-spinner" aria-hidden="true"></div>
-              <div class="boot-title" id="bootTitle">正在准备 KIOS64 运行环境</div>
-              <div class="boot-sub" id="bootSub">检查浏览器能力…</div>
-              <div class="boot-bar"><div class="boot-bar-fill" id="bootBar"></div></div>
-              <div class="boot-steps" id="bootSteps">
-                <span class="boot-step" data-step="1">下载镜像</span>
-                <span class="boot-step" data-step="2">载入 KIOS.img</span>
-                <span class="boot-step" data-step="3">启动虚拟机</span>
-                <span class="boot-step" data-step="4">进入系统</span>
-              </div>
-              <div class="boot-error" id="bootError"></div>
-              <button class="boot-retry" id="bootRetry" type="button">重新加载页面</button>
-            </div>
-          </div>
-
-          <div class="status-pill booting" id="statusPill">
-            <span class="dot"></span><span id="statusText">启动中…</span>
-          </div>
-        </div>
-
-        <div class="toolbar">
-          <div class="hint"><span class="kbd">点击画面</span> 激活虚拟机键盘与鼠标，画面内将显示系统光标</div>
-          <div class="tools">
-            <button class="tool-btn" id="fsBtn" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
-              全屏
-            </button>
-            <button class="tool-btn" id="restartBtn" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.1M20 4v7h-7"/></svg>
-              重新启动
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <aside class="info">
-        <div class="card">
-          <h2>快速上手</h2>
-          <ul class="steps">
-            <li>
-              <span class="num">1</span>
-              <div><b>等待系统启动</b><p>浏览器直接调用根路径 <code>KIOS.img</code>（64 MB，无本地解压、无分卷、不写入 Cache Storage 且禁用 HTTP 缓存）并启动 x86_64 虚拟机；镜像地址：<code>https://etqwfd.github.io/KIOS-web/KIOS.img</code>。</p></div>
-            </li>
-            <li>
-              <span class="num">2</span>
-              <div><b>登录进入桌面</b><p>网页镜像已完成 2.8 初始化并保留登录界面（默认中文、管理员 <code>KIADIM</code> 免密）。启动完成后直接点击“登录”即可进入桌面；全新安装 ISO 首次启动仍会进入 OOBE 向导，支持自定义用户名与密码（可留空）。</p></div>
-            </li>
-            <li>
-              <span class="num">3</span>
-              <div><b>开始体验</b><p>默认中文界面。双击桌面图标打开“此电脑”“文件管理器”“任务管理器”“关于 KIOS64”等应用；文件管理器进入 <code>Pictures</code> 双击 PNG/BMP 可体验图片查看器。终端输入 <code>crash 255</code> 可测试内核蓝屏（会重启虚拟机），刷新页面即可恢复初始镜像。</p></div>
-            </li>
-          </ul>
-        </div>
-
-        <div class="card lang-card">
-          <h2>语言设置</h2>
-          <p>系统默认使用 <b>中文（zh-CN）</b>。如需切换其他语言，请在系统内打开 <b>终端</b>，使用 <code>lang</code> 命令设置：</p>
-          <pre><code>lang en-US   <span># 切换为英文</span>
-lang ja-JP   <span># 切换为日文</span>
-lang zh-CN   <span># 恢复中文</span></code></pre>
-          <p class="muted">镜像默认中文；OOBE、安装器与设置界面均不提供语言切换入口，其他语言只能通过终端命令切换，且切换结果会持久保存。</p>
-        </div>
-
-        <div class="card">
-          <h2>2.8 更新内容</h2>
-          <ul class="feature-list">
-            <li>OOBE 自定义用户名与可选密码，动态用户目录与登录账户</li>
-            <li>“此电脑”过滤引导分区 P:，新增系统盘 / 数据盘 / 引导盘图标</li>
-            <li>已安装系统自动隐藏“安装程序”，live 启动仍可直接安装</li>
-            <li>设置中“重置此系统”：完整重置、保留个人文件、保留全部用户数据，支持重复重置</li>
-            <li><b>内核蓝屏 BSOD + 崩溃转储</b>：仅内核态异常触发，用户态程序崩溃只结束进程；蓝屏显示停止码、失败模块、原因与进度条，转储写入 <code>O:\system\dumps\crash-*.dmp</code>，联网上传接口已预留（当前静默跳过）</li>
-            <li><b>图片查看器</b>：支持 24/32 位 BMP 与 8 位 RGB/RGBA PNG，自适应/100%%/200%%/400%% 缩放、方向键平移；Pictures 中内置示例 PNG 与 BMP</li>
-            <li><b>任务管理器</b>：进程 / 服务 / 启动三页签，实时 CPU%%、内存占用、刷新与结束任务；低权限进程禁止结束</li>
-            <li><b>系统属性</b>：展示作者 <code>KIOS ET</code>、开发者 <code>KIADIM (KIOS Dev Team)</code>、版本、CPUID 型号/厂商/指令集、内存用量与当前用户</li>
-            <li><b>性能与体验</b>：独立鼠标光标合成、增量文件系统同步降低卡顿；全系统默认中文，仅终端 <code>lang</code> 命令可切换语言</li>
-          </ul>
-        </div>
-
-        <div class="card">
-          <h2>运行说明</h2>
-          <p>虚拟机完全运行在你的浏览器中（QEMU Wasm · x86_64 TCG），不会上传任何操作数据；镜像与源码托管在 GitHub 仓库 <a href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">ETQWFD/KIOS-web</a>。</p>
-          <p class="muted">建议使用桌面版 Chrome / Edge 浏览器。首次打开会自动刷新一次以启用跨源隔离；如页面提示无法启动，请确认浏览器支持 WebAssembly 线程与 SharedArrayBuffer。</p>
-        </div>
-      </aside>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <span>KIOS64 Web · 浏览器端 x86_64 系统体验 · 默认中文 / 终端命令切换语言</span>
-    <span>Powered by <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">QEMU Wasm</a> · 镜像安装自 KIOS64 v2.8.0</span>
-  </footer>
+<div class="frame">
+  <div class="bar">
+    <span class="dot" id="dot"></span>
+    <span id="status">正在加载模拟器…</span>
+    <span id="pct" class="hint"></span>
+  </div>
+  <div class="progress"><div id="barfill"></div></div>
+  <div id="screen_container" tabindex="0" aria-label="KIOS 虚拟机屏幕"></div>
+  <div class="actions">
+    <button id="restart" class="secondary">重启系统</button>
+    <button id="fullscreen">全屏</button>
+    <span class="hint" style="margin-left:auto">镜像：kios-1.0 分块 zstd（全部约 0.65 MB，按需加载）</span>
+  </div>
+  <div class="tips">
+    <b>鼠标：</b>点击屏幕后鼠标进入虚拟机；按 <b>Ctrl + Alt</b> 可释放鼠标。<br>
+    <b>操作：</b>双击桌面图标可打开 Files、Terminal、Task Manager、KIOS Setup、This KIOS 等程序；正在运行的是自研 32 位 KIOS 1.0 “Aurora”。<br>
+    <b>版本说明：</b>v86 模拟器只支持 16/32 位 x86，无法运行 64 位长模式的 KIOS64 2.8.0；因此本页极速版运行 32 位 KIOS 1.0（仍是 KIOS 系统本体）。需要 KIOS64 2.8.0 的中文桌面、蓝屏、任务管理器、图片查看器与系统属性，请点击顶部按钮进入 QEMU Wasm 完整版（建议桌面版 Chrome / Edge）。
+  </div>
 </div>
 
-<script src="./coi-serviceworker.js"></script>
-<script type="module">
-const $ = (id) => document.getElementById(id);
-const overlay = $('bootOverlay');
-const bootTitle = $('bootTitle');
-const bootSub = $('bootSub');
-const bootBar = $('bootBar');
-const bootError = $('bootError');
-const bootRetry = $('bootRetry');
-const statusPill = $('statusPill');
-const statusText = $('statusText');
-const canvas = $('screen');
-const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+<footer>
+  KIOS 1.0 镜像：<a href="kios-1.0.img" target="_blank" rel="noopener">kios-1.0.img</a>（64 MB）· <a href="kios-1.0.img.zst" target="_blank" rel="noopener">kios-1.0.img.zst</a>（约 255 KB）<br>
+  KIOS64 2.8.0 镜像：<a href="KIOS.img" target="_blank" rel="noopener">KIOS.img</a>（64 MB，QEMU 完整版）· 仓库：<a href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">ETQWFD/KIOS-web</a>
+</footer>
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const bootState = { ready: false, closed: false, startedAt: performance.now() };
+<script src="v86.js"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById("status");
+  var barEl = document.getElementById("barfill");
+  var pctEl = document.getElementById("pct");
+  var dotEl = document.getElementById("dot");
+  var emulator = null;
+  var sc = document.getElementById("screen_container");
 
-function setStep(n, text, bar) {
-  document.querySelectorAll('.boot-step').forEach((el) => {
-    const i = Number(el.dataset.step);
-    el.classList.toggle('active', i === n);
-    el.classList.toggle('done', i < n);
-  });
-  if (text) bootSub.textContent = text;
-  if (typeof bar === 'number') bootBar.style.width = bar + '%';
-}
-function showError(title, message) {
-  bootTitle.textContent = title;
-  bootError.textContent = message;
-  bootError.classList.add('show');
-  bootRetry.classList.add('show');
-  document.querySelector('.boot-spinner').style.display = 'none';
-  bootSub.textContent = '启动未能完成';
-  statusText.textContent = '启动失败';
-  statusPill.classList.add('show');
-}
-bootRetry.addEventListener('click', () => location.reload());
-
-function markReady(reason) {
-  if (bootState.ready) return;
-  bootState.ready = true;
-  bootState.closed = true;
-  setStep(5, 'KIOS64 已就绪', 100);
-  overlay.classList.add('hidden');
-  statusPill.classList.remove('booting');
-  statusPill.classList.add('show');
-  statusText.textContent = 'KIOS64 运行中';
-  if (!canvas.hasAttribute('data-focused')) {
-    canvas.focus({ preventScroll: true });
-    canvas.setAttribute('data-focused', '1');
+  function setStatus(msg, ok) {
+    statusEl.textContent = msg;
+    if (ok) { dotEl.classList.add("on"); } else { dotEl.classList.remove("on"); }
   }
-  window.__KIOS_READY = true;
-}
-
-$('fsBtn').addEventListener('click', async () => {
-  const el = $('screenFrame');
-  try {
-    if (!document.fullscreenElement) await el.requestFullscreen();
-    else await document.exitFullscreen();
-  } catch (e) { /* ignore */ }
-});
-$('restartBtn').addEventListener('click', () => location.reload());
-
-/* ---------- Cross-origin isolation check ---------- */
-if (!window.crossOriginIsolated) {
-  bootSub.textContent = '正在启用跨源隔离（首次打开页面会自动刷新一次）…';
-  bootBar.style.width = '8%';
-  setStep(0, '正在启用跨源隔离（首次打开页面会自动刷新一次）…', 8);
-  // coi-serviceworker.js 会注册 Service Worker 并自动刷新页面，无需手动操作。
-  window.__coiPending = true;
-} else {
-  boot().catch((err) => {
-    console.error(err);
-    showError('KIOS64 启动失败', String(err && err.message || err) + '。请使用桌面版 Chrome / Edge 浏览器，并确认浏览器支持 WebAssembly 线程与 SharedArrayBuffer。');
-  });
-}
-
-async function fetchBytesWithProgress(url, onProgress) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' 加载失败（HTTP ' + res.status + '）');
-  const total = Number(res.headers.get('content-length')) || 0;
-  if (!res.body || !total) return new Uint8Array(await res.arrayBuffer());
-  const reader = res.body.getReader();
-  const chunks = [];
-  let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value); got += value.length;
-    if (onProgress) onProgress(got, total);
+  function setPct(a, b) {
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) { pctEl.textContent = ""; return; }
+    var p = Math.min(100, Math.round((a / b) * 100));
+    barEl.style.width = p + "%";
+    pctEl.textContent = p + "%";
   }
-  const out = new Uint8Array(got);
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
-  return out;
-}
 
-async function gunzipBytes(gz) {
-  const ds = new DecompressionStream('gzip');
-  const stream = new Blob([gz]).stream().pipeThrough(ds);
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-async function boot() {
-  const t0 = performance.now();
-  setStep(1, '同时加载根路径 KIOS.img（64 MB）与压缩的 QEMU 运行环境（14 MB）…', 16);
-
-  const IMG_URL = './KIOS.img'; // 根路径直连：https://etqwfd.github.io/KIOS-web/KIOS.img
-  const runtimePromise = fetchBytesWithProgress('./assets/qemu/qemu-system-x86_64.wasm.gz', (got, total) => {
-    const pct = Math.round(got * 100 / total);
-    bootSub.textContent = '下载 QEMU 运行环境（gzip）' + pct + '% · ' + (got / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB';
-    bootBar.style.width = (16 + pct * 0.30) + '%';
-  });
-  async function loadDiskImage() {
-    // 直接请求根路径 KIOS.img 并送入 QEMU，不做本地解压，也不写入 Cache Storage 缓存
-    const res = await fetch(IMG_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('KIOS.img 加载失败（HTTP ' + res.status + '）');
-    const total = Number(res.headers.get('content-length')) || 64 * 1024 * 1024;
-    if (!res.body) {
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常：' + buf.byteLength);
-      return new Uint8Array(buf);
+  function boot() {
+    barEl.style.width = "0%";
+    pctEl.textContent = "";
+    setStatus("正在加载 v86 模拟器与系统镜像（KIOS 1.0 分块按需加载）…", false);
+    try {
+      emulator = new V86({
+        wasm_path: "v86.wasm",
+        memory_size: 256 * 1024 * 1024,
+        vga_memory_size: 16 * 1024 * 1024,
+        screen_container: sc,
+        bios: { url: "seabios.bin" },
+        vga_bios: { url: "vgabios.bin" },
+        hda: { url: "kios-1.0.img.zst", async: true, use_parts: true, fixed_chunk_size: 1048576, size: 67108864 },
+        autostart: true
+      });
+    } catch (err) {
+      setStatus("模拟器初始化失败：" + (err && err.message ? err.message : err), false);
+      return;
     }
-    const reader = res.body.getReader(); const chunks = []; let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value); got += value.length;
-      const dp = Math.round(got * 100 / total);
-      bootSub.textContent = '直接读取 KIOS.img（无解压 / 不落缓存）' + dp + '% · ' + (got / 1048576).toFixed(1) + ' MB';
-      bootBar.style.width = (16 + dp * 0.30) + '%';
-    }
-    if (got !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常：' + got);
-    const out = new Uint8Array(got); let off = 0;
-    for (const c of chunks) { out.set(c, off); off += c.length; }
-    return out;
-  }
-  const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
-  const romPromise = Promise.all(romNames.map(async (name) => {
-    const res = await fetch('./assets/rom/' + name);
-    if (!res.ok) throw new Error('固件下载失败：' + name);
-    return [name, new Uint8Array(await res.arrayBuffer())];
-  }));
-  const [disk, romPairs, wasmGz] = await Promise.all([loadDiskImage(), romPromise, runtimePromise]);
-
-  setStep(2, '在内存中展开 QEMU Wasm 并载入 KIOS.img（不写磁盘缓存）…', 48);
-  bootSub.textContent = '展开 QEMU Wasm 运行环境…';
-  await sleep(10);
-  const wasmBinary = await gunzipBytes(wasmGz);
-  bootState.wasmBytes = wasmBinary.length;
-  bootState.diskBytes = disk.length;
-  console.info('[KIOS] KIOS.img loaded:', disk.length, 'bytes; qemu wasm (gzip on wire):', wasmGz.length, '->', wasmBinary.length);
-
-  // ---------- 原始 PTY 对象：直接把 monitor stdio 接到 JS ----------
-  const inQueue = [];
-  const readableHandlers = new Set();
-  const decoder = new TextDecoder('utf-8', { fatal: false });
-  let outText = '';
-  let scanTail = '';
-  let totalPrompts = 0;
-  const pty = {
-    get readable() { return inQueue.length > 0; },
-    get writable() { return true; },
-    read(n) { return inQueue.splice(0, n); },
-    write(arr) {
-      const u = Uint8Array.from(arr);
-      const s = decoder.decode(u, { stream: true });
-      outText += s;
-      if (outText.length > 8000) outText = outText.slice(-4000);
-      const t = scanTail + s;
-      let i = 0;
-      while ((i = t.indexOf('(qemu) ', i)) >= 0) { totalPrompts++; i += 7; }
-      scanTail = t.slice(-6);
-    },
-    ioctl(cmd) {
-      if (cmd === 'TCGETS') return { iflag: 0, oflag: 0, cflag: 0, lflag: 0, cc: new Array(32).fill(0) };
-      if (cmd === 'TCSETS') return 0;
-      if (cmd === 'TIOCGWINSZ') return [24, 80];
-      return 0;
-    },
-    onReadable(cb) {
-      const h = { cb, dispose() { readableHandlers.delete(h); } };
-      readableHandlers.add(h);
-      return h;
-    },
-    onSignal() { return { dispose() {} }; },
-  };
-  const send = (strOrBytes) => {
-    const bytes = typeof strOrBytes === 'string' ? new TextEncoder().encode(strOrBytes) : strOrBytes;
-    for (const b of bytes) inQueue.push(b);
-    for (const h of Array.from(readableHandlers)) h.cb();
-  };
-
-  setStep(3, '启动 QEMU x86_64 虚拟机…', 50);
-  await sleep(20);
-  const Module = {
-    pty,
-    wasmBinary,
-    mainScriptUrlOrBlob: new URL('./assets/qemu/out.js', location.href).href,
-    arguments: [
-      '-display', 'none',
-      '-monitor', 'stdio',
-      '-serial', 'none',
-      '-M', 'pc', '-m', '512M', '-accel', 'tcg,tb-size=500',
-      '-L', '/pack-rom/', '-nic', 'none',
-      '-drive', 'file=/pack-rootfs/KIOS.img,format=raw,if=ide',
-      '-boot', 'c', '-no-reboot'
-    ],
-    preRun: [function (mod) {
-      mod.FS.mkdir('/pack-rom');
-      for (const [n, bytes] of romPairs) mod.FS.writeFile('/pack-rom/' + n, bytes);
-      mod.FS.mkdir('/pack-rootfs');
-      mod.FS.writeFile('/pack-rootfs/KIOS.img', disk);
-    }]
-  };
-  const initEmscriptenModule = (await import('./assets/qemu/out.js')).default;
-  const tInit = performance.now();
-  await initEmscriptenModule(Module);
-  bootState.initMs = performance.now() - tInit;
-
-  const oldPoll = Module.TTY.stream_ops.poll;
-  const ptyRef = Module.pty;
-  Module.TTY.stream_ops.poll = function (stream, timeout) {
-    if (!ptyRef.readable) return (ptyRef.readable ? 1 : 0) | (ptyRef.writable ? 4 : 0);
-    return oldPoll.call(stream, timeout);
-  };
-
-  // 等待 monitor 提示符
-  for (let i = 0; i < 200 && totalPrompts === 0; i++) await sleep(25);
-
-  // ---------- 串行 monitor 命令队列 ----------
-  let chain = Promise.resolve();
-  function monCmd(cmd, timeout = 12000) {
-    const p = chain.then(async () => {
-      const before = totalPrompts;
-      send(cmd + '\r');
-      const start = performance.now();
-      while (performance.now() - start < timeout) {
-        await sleep(4);
-        if (totalPrompts > before) return true;
-      }
-      throw new Error('monitor command timeout: ' + cmd);
+    emulator.add_listener("emulator-ready", function () {
+      setStatus("模拟器就绪，KIOS 1.0 正在启动…", true);
+      setTimeout(function () {
+        setPct(100, 100);
+        setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
+      }, 4500);
     });
-    chain = p.catch(() => {});
-    return p;
-  }
-
-  // ---------- 画面渲染 ----------
-  const imgData = ctx.createImageData(1024, 768);
-  const dst = imgData.data;
-  let frames = 0, fpsT = performance.now(), fps = 0;
-  let firstFrameAt = 0;
-
-  const src32 = new Uint32Array(1024 * 768);
-  const dst32 = new Uint32Array(imgData.data.buffer);
-  function drawFrame(src) {
-    if (src.length < 1024 * 768 * 4) return;
-    src32.set(new Uint32Array(src.buffer, src.byteOffset, 1024 * 768));
-    for (let i = 0; i < 1024 * 768; i++) {
-      const v = src32[i];
-      dst32[i] = 0xff000000 | ((v & 0xff) << 16) | (v & 0xff00) | ((v >> 16) & 0xff);
-    }
-    ctx.putImageData(imgData, 0, 0);
-    frames++;
-    const now = performance.now();
-    if (now - fpsT >= 1000) {
-      fps = frames * 1000 / (now - fpsT);
-      frames = 0;
-      fpsT = now;
-      window.__KIOS_FPS = fps;
-      if (bootState.ready) statusText.textContent = 'KIOS64 运行中 · ' + Math.max(1, Math.round(fps)) + ' FPS';
-    }
-    if (!firstFrameAt) firstFrameAt = now;
-    // 识别 OOBE 欢迎按钮（约 430,642）或登录按钮（512,460），均为 #0078D4
-    if (!bootState.ready) {
-      const blueAt = (x, y) => {
-        const idx = (y * 1024 + x) * 4;
-        const r = dst[idx], g = dst[idx + 1], b = dst[idx + 2];
-        return r < 48 && g > 82 && g < 158 && b > 172;
-      };
-      if (blueAt(512, 460) || blueAt(430, 642)) markReady('oobe-login');
-      else if (firstFrameAt && now - firstFrameAt > 45000) markReady('fallback');
-    }
-  }
-
-  setStep(4, '等待 KIOS64 完成启动（首次约需 10–20 秒）…', 78);
-  // 先等一小段，让内核与桌面完成初始化，避免启动期过快占用 CPU
-  await sleep(3000);
-
-  async function frameLoop() {
-    while (true) {
-      try {
-        await monCmd('pmemsave 0xfd000000 3145728 fb.bin', bootState.ready ? 8000 : 30000);
-        const f = Module.FS.readFile('/fb.bin');
-        if (f && f.length >= 3145728) drawFrame(f);
-      } catch (e) {
-        console.warn('[KIOS]', e && e.message || e);
-        if (!bootState.ready && performance.now() - bootState.startedAt > 45000) {
-          showError('KIOS64 启动超时', '虚拟机未能在预期时间内响应。请刷新页面重试，或更换桌面版 Chrome / Edge 浏览器。');
-          return;
-        }
-        await sleep(300);
-        continue;
-      }
-      if (!bootState.ready) {
-        // 启动阶段放慢轮询，观察登录画面
-        await sleep(160);
-        if (firstFrameAt && performance.now() - firstFrameAt > 45000) markReady('fallback');
-      } else {
-        await sleep(0);
-      }
-    }
-  }
-  frameLoop();
-
-  // ---------- 鼠标：HMP mouse_move 会在下一次按键事件时才同步 ----------
-  // 初始光标位于 (512, 384)（KIOS 内核 mouse_init 默认值）
-  let gx = 512, gy = 384;
-  let mouseTarget = null, hoverTimer = null, hoverBusy = false;
-  let mouseChain = Promise.resolve();
-
-  function pointFromEvent(e) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) * 1024 / rect.width;
-    const y = (e.clientY - rect.top) * 768 / rect.height;
-    return { x: Math.max(0, Math.min(1023, Math.round(x))), y: Math.max(0, Math.min(767, Math.round(y))) };
-  }
-  async function moveGuestTo(tx, ty) {
-    let dx = Math.round(tx - gx), dy = Math.round(ty - gy);
-    if (dx === 0 && dy === 0) return false;
-    while (dx !== 0 || dy !== 0) {
-      const sx = Math.max(-100, Math.min(100, dx));
-      const sy = Math.max(-100, Math.min(100, dy));
-      await monCmd('mouse_move ' + sx + ' ' + sy);
-      dx -= sx; dy -= sy;
-    }
-    gx = Math.round(tx); gy = Math.round(ty);
-    return true;
-  }
-  function queueMouse(fn) {
-    mouseChain = mouseChain.then(fn).catch((e) => console.warn('[KIOS mouse]', e && e.message || e));
-    return mouseChain;
-  }
-  function flushHover() {
-    if (hoverBusy || !mouseTarget) return;
-    const t = { x: mouseTarget.x, y: mouseTarget.y };
-    hoverBusy = true;
-    queueMouse(async () => {
-      const moved = await moveGuestTo(t.x, t.y);
-      if (moved) {
-        // 中键（mouse_button 4）按下/抬起只用于让 QEMU 同步相对移动；KIOS 不响应中键
-        await monCmd('mouse_button 4');
-        await monCmd('mouse_button 0');
-      }
-    }).finally(() => {
-      hoverBusy = false;
-      if (mouseTarget && (Math.round(mouseTarget.x) !== gx || Math.round(mouseTarget.y) !== gy)) {
-        if (!hoverTimer) hoverTimer = setTimeout(() => { hoverTimer = null; flushHover(); }, 40);
-      }
+    emulator.add_listener("download-progress", function (e) {
+      if (e && e.total) { setPct(e.downloaded, e.total); }
+    });
+    emulator.add_listener("download-complete", function () {
+      setPct(100, 100);
+      setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
+    });
+    emulator.add_listener("download-error", function (e) {
+      setStatus("资源加载失败，请刷新页面重试" + (e ? "：" + e : ""), false);
     });
   }
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch' && e.buttons === 0) return;
-    mouseTarget = pointFromEvent(e);
-    if (!hoverBusy && !hoverTimer) {
-      hoverTimer = setTimeout(() => { hoverTimer = null; flushHover(); }, 65);
-    }
-  });
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    canvas.focus({ preventScroll: true });
-    canvas.setAttribute('data-focused', '1');
-    const p = pointFromEvent(e);
-    mouseTarget = p;
-    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
-    queueMouse(async () => {
-      await moveGuestTo(p.x, p.y);
-      await monCmd('mouse_button 1');
-      await monCmd('mouse_button 0');
-    });
-  });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // ---------- 键盘映射：浏览器事件 → QEMU sendkey ----------
-  const keyNameByCode = {
-    Enter: 'ret', NumpadEnter: 'ret', Backspace: 'backspace', Tab: 'tab', Escape: 'esc', Space: 'spc',
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    Home: 'home', End: 'end', PageUp: 'pgup', PageDown: 'pgdn', Delete: 'delete', Insert: 'insert',
-    Minus: 'minus', Equal: 'equal', BracketLeft: 'bracket_left', BracketRight: 'bracket_right',
-    Backslash: 'backslash', Semicolon: 'semicolon', Quote: 'apostrophe', Backquote: 'grave_accent',
-    Comma: 'comma', Period: 'dot', Slash: 'slash',
-    CapsLock: 'caps_lock',
-    F1: 'f1', F2: 'f2', F3: 'f3', F4: 'f4', F5: 'f5', F6: 'f6', F7: 'f7', F8: 'f8', F9: 'f9', F10: 'f10', F11: 'f11', F12: 'f12',
-    Numpad0: 'kp_0', Numpad1: 'kp_1', Numpad2: 'kp_2', Numpad3: 'kp_3', Numpad4: 'kp_4',
-    Numpad5: 'kp_5', Numpad6: 'kp_6', Numpad7: 'kp_7', Numpad8: 'kp_8', Numpad9: 'kp_9',
-    NumpadAdd: 'kp_add', NumpadSubtract: 'kp_subtract', NumpadMultiply: 'kp_multiply', NumpadDivide: 'kp_divide', NumpadDecimal: 'kp_decimal'
-  };
-  const shiftedChar = {
-    '!': 'shift-1', '@': 'shift-2', '#': 'shift-3', '$': 'shift-4', '%': 'shift-5',
-    '^': 'shift-6', '&': 'shift-7', '*': 'shift-8', '(': 'shift-9', ')': 'shift-0',
-    '_': 'shift-minus', '+': 'shift-equal', '{': 'shift-bracket_left', '}': 'shift-bracket_right',
-    '|': 'shift-backslash', ':': 'shift-semicolon', '"': 'shift-apostrophe', '~': 'shift-grave_accent',
-    '<': 'shift-comma', '>': 'shift-dot', '?': 'shift-slash'
-  };
-  function qemuKeyFromEvent(e) {
-    if (e.metaKey) return null; // 交给浏览器/系统
-    const code = e.code;
-    let base = null;
-    if (/^Key[A-Z]$/.test(code)) base = code.slice(3).toLowerCase();
-    else if (/^Digit[0-9]$/.test(code)) base = code.slice(5);
-    else if (keyNameByCode[code]) base = keyNameByCode[code];
-    if (!base) {
-      if (e.key && e.key.length === 1) {
-        const k = e.key;
-        if (shiftedChar[k]) base = shiftedChar[k];
-        else if (/[a-zA-Z]/.test(k)) base = (k === k.toUpperCase() ? 'shift-' : '') + k.toLowerCase();
-        else if (/[0-9]/.test(k)) base = k;
-        else if (k === ' ') base = 'spc';
-      }
-      if (!base) return null;
-    }
-    if (e.ctrlKey) return 'ctrl-' + base.replace(/^shift-/, 'shift-');
-    if (e.altKey) return 'alt-' + base.replace(/^shift-/, 'shift-');
-    const needShift = e.shiftKey || (e.key && e.key.length === 1 && e.key !== e.key.toLowerCase() && /[a-zA-Z]/.test(e.key));
-    if (needShift && !base.startsWith('shift-') && !base.startsWith('ctrl-') && !base.startsWith('alt-')) {
-      // 仅对可打印字符/字母数字加 shift；方向键、功能键等不因 Shift 改变 key 名称
-      if (/^[a-z0-9]$/.test(base) || ['minus','equal','bracket_left','bracket_right','backslash','semicolon','apostrophe','grave_accent','comma','dot','slash'].includes(base)) {
-        return 'shift-' + base;
-      }
-    }
-    return base;
-  }
-  canvas.addEventListener('keydown', (e) => {
-    if (e.isComposing) return;
-    const key = qemuKeyFromEvent(e);
-    if (!key) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.repeat && key === 'ret') return;
-    monCmd('sendkey ' + key + ' 60').catch((err) => console.warn('[KIOS key]', err && err.message || err));
-  });
-  canvas.addEventListener('keyup', (e) => {
-    // sendkey 自动抬起，无需转发 keyup
-    if (qemuKeyFromEvent(e)) e.preventDefault();
+  document.getElementById("restart").addEventListener("click", function () {
+    if (emulator) { try { emulator.destroy(); } catch (err) {} }
+    sc.innerHTML = "";
+    boot();
   });
 
-  // 调试/自动化接口
-  window.__KIOS = {
-    monCmd,
-    get fps() { return fps; },
-    get guest() { return [gx, gy]; },
-    move: async (x, y) => { await queueMouse(async () => { await moveGuestTo(x, y); await monCmd('mouse_button 4'); await monCmd('mouse_button 0'); }); },
-    click: async (x, y) => { await queueMouse(async () => { await moveGuestTo(x, y); await monCmd('mouse_button 1'); await monCmd('mouse_button 0'); }); },
-    key: async (k) => { await monCmd('sendkey ' + k + ' 60'); },
-    get elapsed() { return performance.now() - t0; }
-  };
-}
+  document.getElementById("fullscreen").addEventListener("click", function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (sc.requestFullscreen) { sc.requestFullscreen(); }
+  });
+
+  boot();
+})();
 </script>
 </body>
 </html>
