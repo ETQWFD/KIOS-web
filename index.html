@@ -164,6 +164,8 @@
   .steps .num { flex: 0 0 auto; width: 25px; height: 25px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #d9edff; background: rgba(47, 143, 255, .16); border: 1px solid rgba(100, 177, 255, .28); margin-top: 1px; }
   .steps b { display: block; font-size: 13px; font-weight: 600; color: #e7f1ff; margin-bottom: 3px; }
   .steps p { font-size: 12.3px; line-height: 1.65; margin: 0; color: #9fb5d2; }
+  .feature-list { margin: 10px 0 0; padding-left: 18px; color: #b9cde6; font-size: 12.5px; line-height: 1.8; }
+  .feature-list li { margin: 4px 0; }
   .lang-card pre { margin: 10px 0 11px; padding: 12px 13px; border-radius: 10px; background: rgba(3, 11, 23, .72); border: 1px solid rgba(98, 151, 222, .2); overflow-x: auto; }
   .lang-card pre code { display: block; padding: 0; border: 0; background: none; color: #a9d3ff; font-size: 12px; line-height: 1.9; white-space: pre; }
   .lang-card pre code span { color: #6f8fb4; }
@@ -197,7 +199,7 @@
       </div>
     </div>
     <div class="top-actions">
-      <span class="version-chip"><i></i>KIOS64 v2.3.0 · Taihang</span>
+      <span class="version-chip"><i></i>KIOS64 v2.4.0 · Taihang</span>
       <a class="ghost-btn" href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.56.1.77-.24.77-.54v-2.08c-3.15.68-3.82-1.34-3.82-1.34-.51-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.35-2.65 5.3-5.17 5.59.41.35.77 1.04.77 2.1v3.11c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .7Z"/></svg>
         GitHub 仓库
@@ -255,15 +257,15 @@
           <ul class="steps">
             <li>
               <span class="num">1</span>
-              <div><b>等待系统启动</b><p>浏览器在本地解压镜像并启动 x86_64 虚拟机，通常需要 10–20 秒。</p></div>
+              <div><b>等待系统启动</b><p>浏览器在本地解压镜像并启动 x86_64 虚拟机，通常需要 20–45 秒。</p></div>
             </li>
             <li>
               <span class="num">2</span>
-              <div><b>登录 KIOS64</b><p>默认管理员账户 <code>KIADIM</code>，密码 <code>1234</code>。点击画面后输入密码 <code>1234</code> 并按回车，或点击“登录”按钮。</p></div>
+              <div><b>登录进入桌面</b><p>网页镜像已完成 2.4 初始化并保留登录界面（默认中文、管理员 <code>KIADIM</code> 免密）。启动完成后直接点击“登录”即可进入桌面；全新安装 ISO 首次启动仍会进入 OOBE 向导，支持自定义用户名与密码（可留空）。</p></div>
             </li>
             <li>
               <span class="num">3</span>
-              <div><b>开始体验</b><p>双击桌面图标打开“此电脑”“终端”“文件管理器”“设置”等应用；刷新页面即可恢复初始状态。</p></div>
+              <div><b>开始体验</b><p>默认中文界面。双击桌面图标打开“此电脑”“文件管理器”“终端”“设置”等应用；设置中的“重置此系统”支持三种重置模式。刷新页面即可恢复初始镜像。</p></div>
             </li>
           </ul>
         </div>
@@ -274,7 +276,18 @@
           <pre><code>lang en-US   <span># 切换为英文</span>
 lang ja-JP   <span># 切换为日文</span>
 lang zh-CN   <span># 恢复中文</span></code></pre>
-          <p class="muted">其他语言只能通过终端命令切换，设置界面不提供语言切换入口。</p>
+          <p class="muted">镜像默认中文；OOBE、安装器与设置界面均不提供语言切换入口，其他语言只能通过终端命令切换，且切换结果会持久保存。</p>
+        </div>
+
+        <div class="card">
+          <h2>2.4 更新内容</h2>
+          <ul class="feature-list">
+            <li>OOBE 自定义用户名与可选密码，动态用户目录与登录账户</li>
+            <li>“此电脑”过滤引导分区 P:，新增系统盘 / 数据盘 / 引导盘图标</li>
+            <li>已安装系统自动隐藏“安装程序”，live 启动仍可直接安装</li>
+            <li>设置中“重置此系统”：完整重置、保留个人文件、保留全部用户数据，支持重复重置</li>
+            <li>全系统默认中文；仅终端 <code>lang</code> 命令可切换语言</li>
+          </ul>
         </div>
 
         <div class="card">
@@ -288,7 +301,7 @@ lang zh-CN   <span># 恢复中文</span></code></pre>
 
   <footer class="footer">
     <span>KIOS64 Web · 浏览器端 x86_64 系统体验 · 默认中文 / 终端命令切换语言</span>
-    <span>Powered by <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">QEMU Wasm</a> · 镜像安装自 KIOS64 v2.3.0</span>
+    <span>Powered by <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">QEMU Wasm</a> · 镜像安装自 KIOS64 v2.4.0</span>
   </footer>
 </div>
 
@@ -386,7 +399,7 @@ async function boot() {
   })();
   const [romPairs, gz] = await Promise.all([romPromise, diskGzPromise]);
 
-  setStep(2, '解压 KIOS64 已安装磁盘镜像（128 MB）…', 32);
+  setStep(2, '解压 KIOS64 已安装磁盘镜像（64 MB）…', 32);
   await sleep(20);
   const disk = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   if (disk.length < 64 * 1024 * 1024) throw new Error('解压后的磁盘镜像大小异常');
@@ -490,7 +503,6 @@ async function boot() {
   const dst = imgData.data;
   let frames = 0, fpsT = performance.now(), fps = 0;
   let firstFrameAt = 0;
-  let fallbackTimer = setTimeout(() => markReady('fallback'), 30000);
 
   function drawFrame(src) {
     if (src.length < 1024 * 768 * 4) return;
@@ -512,12 +524,15 @@ async function boot() {
       if (bootState.ready) statusText.textContent = 'KIOS64 运行中 · ' + Math.max(1, Math.round(fps)) + ' FPS';
     }
     if (!firstFrameAt) firstFrameAt = now;
-    // 识别登录界面：登录按钮为 #0078D4，中心位于 (512, 460)
+    // 识别 OOBE 欢迎按钮（约 430,642）或登录按钮（512,460），均为 #0078D4
     if (!bootState.ready) {
-      const idx = (460 * 1024 + 512) * 4;
-      const r = dst[idx], g = dst[idx + 1], b = dst[idx + 2];
-      if (r < 48 && g > 82 && g < 158 && b > 172) markReady('login');
-      else if (now - bootState.startedAt > 28000 && firstFrameAt && now - firstFrameAt > 6000) markReady('fallback');
+      const blueAt = (x, y) => {
+        const idx = (y * 1024 + x) * 4;
+        const r = dst[idx], g = dst[idx + 1], b = dst[idx + 2];
+        return r < 48 && g > 82 && g < 158 && b > 172;
+      };
+      if (blueAt(512, 460) || blueAt(430, 642)) markReady('oobe-login');
+      else if (firstFrameAt && now - firstFrameAt > 45000) markReady('fallback');
     }
   }
 
@@ -525,7 +540,6 @@ async function boot() {
   // 先等一小段，让内核与桌面完成初始化，避免启动期过快占用 CPU
   await sleep(3000);
 
-  let loginWaitStarted = performance.now();
   async function frameLoop() {
     while (true) {
       try {
@@ -544,7 +558,7 @@ async function boot() {
       if (!bootState.ready) {
         // 启动阶段放慢轮询，观察登录画面
         await sleep(160);
-        if (performance.now() - loginWaitStarted > 26000) markReady('fallback');
+        if (firstFrameAt && performance.now() - firstFrameAt > 45000) markReady('fallback');
       } else {
         await sleep(0);
       }
