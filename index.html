@@ -508,6 +508,18 @@ const MB = 1048576;
 const fmtMB = (n) => (n / MB).toFixed(n >= 10 * MB ? 1 : 2);
 const pctOf = (a, b) => Math.max(0, Math.min(100, Math.round(a * 100 / Math.max(1, b))));
 
+async function fetchRetry(url, options, tries = 5) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok) return res;
+      lastErr = new Error(url + ' 下载失败（HTTP ' + res.status + '）');
+    } catch (e) { lastErr = e; }
+    if (i < tries - 1) await sleep(1200 * (i + 1));
+  }
+  throw lastErr;
+}
 async function openAssetCache() {
   try { if (typeof caches !== 'undefined') return await caches.open(CACHE_NAME); } catch (e) { console.warn('[cache] open failed', e); }
   return null;
@@ -544,8 +556,7 @@ async function getCompressedAsset(opt, cache, dl) {
   }
   opt.cached = false;
   setRow(which, '正在下载 0% · 0 / ' + fmtMB(expectedGz) + ' MB', 0);
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error(url + ' 下载失败（HTTP ' + res.status + '）');
+  const res = await fetchRetry(url, { cache: 'no-store' });
   const total = Number(res.headers.get('content-length')) || expectedGz;
   let bytes;
   if (!res.body) {
@@ -640,8 +651,7 @@ async function boot() {
   const wasmPromise = getCompressedAsset(wasmOpt, doCache.cache, dlState).then((b) => { dlState.wasmCached = wasmOpt.cached; dlState.wasmTotal = Math.max(dlState.wasmTotal, b.length); dlState.wasmGot = b.length; updateDlBar(); return b; });
   const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
   const romPromise = Promise.all(romNames.map(async (name) => {
-    const res = await fetch('./assets/rom/' + name);
-    if (!res.ok) throw new Error('固件下载失败：' + name);
+    const res = await fetchRetry('./assets/rom/' + name, undefined, 6);
     return [name, new Uint8Array(await res.arrayBuffer())];
   }));
   const [imgGz, wasmGz, romPairs] = await Promise.all([imgPromise, wasmPromise, romPromise]);
