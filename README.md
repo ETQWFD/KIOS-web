@@ -4,7 +4,7 @@
 
 | 入口 | 地址 | 引擎 | 系统 | 说明 |
 |---|---|---|---|---|
-| **极速版（默认首页）** | https://etqwfd.github.io/KIOS-web/ | v86（纯 Wasm，无需 SharedArrayBuffer） | KIOS 1.0 “Aurora”（32 位 x86） | 与 `ETQWFD/dog` 仓库相同的 **v86 + zstd 分块按需加载**（`use_parts: true`，1 MB 分块），镜像仅约 0.65 MB，手机/桌面浏览器均可快速启动 |
+| **极速版（默认首页）** | https://etqwfd.github.io/KIOS-web/ | v86（纯 Wasm，无需 SharedArrayBuffer） | KIOS 1.0 “Aurora”（32 位 x86） | 与 `ETQWFD/dog` 同路线的 **v86 模拟器**；镜像打包为单个 `kios-1.0.img.gz`（478 KB），浏览器一次请求下载后用 `DecompressionStream` 在内存中解压为 64 MB 磁盘镜像交给 v86，避免 GitHub Pages 上几十个分块请求的间歇 503 与高延迟，手机/桌面浏览器均可快速启动 |
 | **完整版（中文桌面）** | https://etqwfd.github.io/KIOS-web/kios64.html | QEMU Wasm（x86_64 TCG） | KIOS64 2.8.0 “Taihang” | 中文默认界面、BSOD、图片查看器、任务管理器、系统属性；需要支持 WebAssembly 线程与 SharedArrayBuffer 的桌面浏览器，加载 64 MB 镜像 + 14 MB gzip Wasm，较慢 |
 
 > v86 只支持 16/32 位 x86，无法执行 64 位长模式的 KIOS64 2.8.0，所以默认极速页运行自研 32 位 KIOS 1.0（仍是 KIOS 系统本体），KIOS64 2.8.0 保留在独立页面 `kios64.html`。
@@ -76,10 +76,10 @@ lang zh-CN   # 恢复中文
 ## 目录结构
 
 ```
-index.html                  极速版入口（v86 + zstd 分块 KIOS 1.0）
+index.html                  极速版入口（v86 + 单文件 gzip 镜像 KIOS 1.0）
 kios64.html                 KIOS64 2.8.0 完整版页面（QEMU Wasm）
 v86.js / v86.wasm / seabios.bin / vgabios.bin   v86 模拟器与固件
-kios-1.0.img / kios-1.0.img.zst / kios-1.0-<start>-<end>.img.zst   KIOS 1.0 镜像与分块压缩（共 64 块）
+kios-1.0.img / kios-1.0.img.gz   KIOS 1.0 原始镜像与单文件 gzip 压缩镜像
 coi-serviceworker.js        跨源隔离 Service Worker
 KIOS.img                    KIOS64 2.8.0 单文件系统镜像（64 MB，直接引导，无需解压）
 assets/qemu/                QEMU Wasm 运行时（out.js / wasm.gz / worker；wasm 以 gzip 传输，浏览器展开到内存）

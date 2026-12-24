@@ -88,7 +88,7 @@
 
 <header>
   <h1>KIOS Web</h1>
-  <p>浏览器内直接体验 <b>KIOS 系统</b> · 与 dog 仓库相同的 v86 + zstd 分块按需加载方案，打开即可启动</p>
+  <p>浏览器内直接体验 <b>KIOS 系统</b> · 与 dog 仓库同路线的 v86 模拟器，单个压缩镜像下载后在内存中解压启动</p>
   <div class="switch">
     <a class="primary" href="./index.html">⚡ KIOS 1.0 极速版（v86 · 本页）</a>
     <a href="./kios64.html">KIOS64 2.8.0 完整版（QEMU Wasm · 中文桌面）→</a>
@@ -106,7 +106,7 @@
   <div class="actions">
     <button id="restart" class="secondary">重启系统</button>
     <button id="fullscreen">全屏</button>
-    <span class="hint" style="margin-left:auto">镜像：kios-1.0 分块 zstd（全部约 0.65 MB，按需加载）</span>
+    <span class="hint" style="margin-left:auto">镜像：kios-1.0.img.gz（约 478 KB，单请求下载后内存解压，免去分块请求）</span>
   </div>
   <div class="tips">
     <b>鼠标：</b>点击屏幕后鼠标进入虚拟机；按 <b>Ctrl + Alt</b> 可释放鼠标。<br>
@@ -116,7 +116,7 @@
 </div>
 
 <footer>
-  KIOS 1.0 镜像：<a href="kios-1.0.img" target="_blank" rel="noopener">kios-1.0.img</a>（64 MB）· <a href="kios-1.0.img.zst" target="_blank" rel="noopener">kios-1.0.img.zst</a>（约 255 KB）<br>
+  KIOS 1.0 镜像：<a href="kios-1.0.img" target="_blank" rel="noopener">kios-1.0.img</a>（64 MB）· <a href="kios-1.0.img.gz" target="_blank" rel="noopener">kios-1.0.img.gz</a>（约 478 KB）<br>
   KIOS64 2.8.0 镜像：<a href="KIOS.img" target="_blank" rel="noopener">KIOS.img</a>（64 MB，QEMU 完整版）· 仓库：<a href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">ETQWFD/KIOS-web</a>
 </footer>
 
@@ -141,11 +141,36 @@
     pctEl.textContent = p + "%";
   }
 
-  function boot() {
+  async function loadDisk() {
+    setStatus("正在下载 KIOS 1.0 系统镜像（约 478 KB）…", false);
+    var res = await fetch("kios-1.0.img.gz", { cache: "no-store" });
+    if (!res.ok) throw new Error("kios-1.0.img.gz HTTP " + res.status);
+    var total = Number(res.headers.get("content-length")) || 489000;
+    var reader = res.body.getReader(), chunks = [], got = 0;
+    for (;;) {
+      var r = await reader.read();
+      if (r.done) break;
+      chunks.push(r.value); got += r.value.length;
+      setPct(got, total);
+      setStatus("正在下载 KIOS 1.0 系统镜像… " + Math.round(got / total * 100) + "%", false);
+    }
+    var gz = new Uint8Array(got), off = 0;
+    for (var i = 0; i < chunks.length; i++) { gz.set(chunks[i], off); off += chunks[i].length; }
+    setStatus("正在内存中解压 KIOS 1.0 镜像（约 64 MB）…", false);
+    var ds = new DecompressionStream("gzip");
+    var raw = await new Response(new Blob([gz]).stream().pipeThrough(ds)).arrayBuffer();
+    if (raw.byteLength !== 67108864) throw new Error("镜像大小异常：" + raw.byteLength);
+    setPct(100, 100);
+    return raw;
+  }
+
+  async function boot() {
     barEl.style.width = "0%";
     pctEl.textContent = "";
-    setStatus("正在加载 v86 模拟器与系统镜像（KIOS 1.0 分块按需加载）…", false);
+    setStatus("正在准备 v86 模拟器…", false);
     try {
+      var diskBuffer = await loadDisk();
+      setStatus("模拟器就绪，KIOS 1.0 正在启动…", true);
       emulator = new V86({
         wasm_path: "v86.wasm",
         memory_size: 256 * 1024 * 1024,
@@ -153,29 +178,21 @@
         screen_container: sc,
         bios: { url: "seabios.bin" },
         vga_bios: { url: "vgabios.bin" },
-        hda: { url: "kios-1.0.img.zst", async: true, use_parts: true, fixed_chunk_size: 1048576, size: 67108864 },
+        hda: { buffer: diskBuffer },
         autostart: true
       });
     } catch (err) {
-      setStatus("模拟器初始化失败：" + (err && err.message ? err.message : err), false);
+      setStatus("启动失败：" + (err && err.message ? err.message : err), false);
       return;
     }
     emulator.add_listener("emulator-ready", function () {
       setStatus("模拟器就绪，KIOS 1.0 正在启动…", true);
       setTimeout(function () {
-        setPct(100, 100);
         setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
-      }, 4500);
-    });
-    emulator.add_listener("download-progress", function (e) {
-      if (e && e.total) { setPct(e.downloaded, e.total); }
+      }, 2500);
     });
     emulator.add_listener("download-complete", function () {
       setPct(100, 100);
-      setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
-    });
-    emulator.add_listener("download-error", function (e) {
-      setStatus("资源加载失败，请刷新页面重试" + (e ? "：" + e : ""), false);
     });
   }
 
