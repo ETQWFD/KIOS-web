@@ -651,8 +651,22 @@ async function boot() {
   const wasmPromise = getCompressedAsset(wasmOpt, doCache.cache, dlState).then((b) => { dlState.wasmCached = wasmOpt.cached; dlState.wasmTotal = Math.max(dlState.wasmTotal, b.length); dlState.wasmGot = b.length; updateDlBar(); return b; });
   const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
   const romPromise = Promise.all(romNames.map(async (name) => {
+    const key = './__cache__/rom/' + name + '?v=2.8.0';
+    if (doCache.cache) {
+      try {
+        const hit = await doCache.cache.match(key);
+        if (hit) return [name, new Uint8Array(await hit.arrayBuffer())];
+      } catch (e) {}
+    }
     const res = await fetchRetry('./assets/rom/' + name, undefined, 6);
-    return [name, new Uint8Array(await res.arrayBuffer())];
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (doCache.cache) {
+      try {
+        await doCache.cache.put(key, new Response(new Blob([bytes], { type: 'application/octet-stream' }),
+          { headers: { 'Content-Type': 'application/octet-stream' } }));
+      } catch (e) {}
+    }
+    return [name, bytes];
   }));
   const [imgGz, wasmGz, romPairs] = await Promise.all([imgPromise, wasmPromise, romPromise]);
 
