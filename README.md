@@ -4,13 +4,13 @@
 
 - 在线体验：https://etqwfd.github.io/KIOS-web/
 - 仓库：https://github.com/ETQWFD/KIOS-web
-- 当前镜像：KIOS64 **v2.4.0（Taihang）**，在 QEMU 中全新安装的 64 MB raw 磁盘镜像（仓库内保存 `assets/disk.img` 原始镜像及网页使用的 `assets/disk.img.gz` 压缩镜像）
+- 当前镜像：KIOS64 **v2.4.0（Taihang）**，在 QEMU 中全新安装的 64 MB raw 磁盘镜像；网页端直接引导单个 `assets/KIOS.img`，不拆分、不在浏览器内解压
 - 默认语言：**中文（zh-CN）**
 - 初始状态：已完成 2.4 初始化（默认中文、管理员 `KIADIM` 免密），启动后直接进入登录界面，点击“登录”进入桌面（网页镜像预先完成 OOBE，避免浏览器软模拟写盘过慢；全新 ISO 安装仍会进入 OOBE）
 
 ## 体验方式
 
-1. 打开 https://etqwfd.github.io/KIOS-web/ ，等待浏览器下载并解压镜像、启动虚拟机（约 10–20 秒，取决于设备性能）。
+1. 打开 https://etqwfd.github.io/KIOS-web/ ，等待浏览器直接加载单个 `KIOS.img` 并启动虚拟机（首次下载约 64 MB，之后浏览器缓存加速；无需本地解压）。
 2. 启动完成进入 **KIOS64 登录界面**：直接点击“登录”即可（管理员 `KIADIM`，密码为空）。全新安装 ISO 首次启动会进入 OOBE 向导，可自定义用户名与密码。
    - 填写的用户名会立即成为系统账户（例如 `Alice`），用户目录 `/user/Alice/`、登录界面、桌面任务栏与终端 `whoami` 全部同步。
 3. 进入桌面后：双击桌面图标打开“此电脑 / 文件管理器 / 终端 / 设置 / 任务管理器”等应用；拖动鼠标即可移动系统光标。
@@ -46,7 +46,7 @@ lang zh-CN   # 恢复中文
 ## 技术实现
 
 - **虚拟机**：QEMU 8.2 x86_64（Wasm 预构建 `qemu-system-x86_64.wasm`，来自 [ktock/qemu-wasm](https://github.com/ktock/qemu-wasm)），TCG 模式，512 MB 内存。
-- **启动参数**：`-display none -monitor stdio -serial none -M pc -m 512M -accel tcg,tb-size=500 -L /pack-rom/ -nic none -drive file=/pack-rootfs/disk.img,format=raw,if=ide -boot c -no-reboot`。
+- **启动参数**：`-display none -monitor stdio -serial none -M pc -m 512M -accel tcg,tb-size=500 -L /pack-rom/ -nic none -drive file=/pack-rootfs/KIOS.img,format=raw,if=ide -boot c -no-reboot`。
 - **画面**：通过 QEMU monitor 的 `pmemsave 0xfd000000 3145728 fb.bin` 抓取 1024×768×32bpp 线性帧缓冲（BGRA），在页面 canvas 中转为 RGBA 渲染。
 - **输入**：浏览器键盘/鼠标事件转换为 monitor 的 `sendkey` 与相对鼠标 `mouse_move` / `mouse_button`（小步长拆分，使用 `mouse_button 4` 中键让 QEMU 同步光标移动；KIOS 不响应中键）。
 - **跨源隔离**：GitHub Pages 不支持自定义响应头，使用 `coi-serviceworker.js` 注册 Service Worker 注入 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`。
@@ -56,8 +56,7 @@ lang zh-CN   # 恢复中文
 ```
 index.html                  网站页面（界面 + 启动/渲染/输入逻辑）
 coi-serviceworker.js        跨源隔离 Service Worker
-assets/disk.img             KIOS64 2.4.0 全新安装 raw 镜像（64 MB，QEMU 安装产物）
-assets/disk.img.gz          同上镜像的 gzip 压缩版（网页启动时在浏览器内解压）
+assets/KIOS.img             KIOS64 2.4.0 单文件系统镜像（64 MB，直接引导，无需解压）
 assets/qemu/                QEMU Wasm 运行时（out.js / wasm / worker）
 assets/rom/                 SeaBIOS / VGA BIOS 等固件
 ```
@@ -75,4 +74,4 @@ python3 -m http.server 8765
 ## 说明
 
 - 所有计算都发生在访问者浏览器本地，镜像与固件由 GitHub 仓库/Pages 静态分发。
-- 64 MB 原始 `.img` 小于 GitHub 单文件 100 MB 限制，仓库同时保存原始镜像 `assets/disk.img` 与网页加速加载使用的 `assets/disk.img.gz`；网页启动时在浏览器内实时解压为 64 MB 磁盘。
+- 仓库仅保存一个 `assets/KIOS.img`（64 MB，小于 GitHub 单文件 100 MB 限制）；网页直接 fetch 该文件并写入 QEMU MEMFS，不在浏览器内解压，首次加载后存入 Cache Storage 以加速后续启动。

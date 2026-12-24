@@ -222,7 +222,7 @@
               <div class="boot-bar"><div class="boot-bar-fill" id="bootBar"></div></div>
               <div class="boot-steps" id="bootSteps">
                 <span class="boot-step" data-step="1">下载镜像</span>
-                <span class="boot-step" data-step="2">解压磁盘</span>
+                <span class="boot-step" data-step="2">载入 KIOS.img</span>
                 <span class="boot-step" data-step="3">启动虚拟机</span>
                 <span class="boot-step" data-step="4">进入系统</span>
               </div>
@@ -257,7 +257,7 @@
           <ul class="steps">
             <li>
               <span class="num">1</span>
-              <div><b>等待系统启动</b><p>浏览器在本地解压镜像并启动 x86_64 虚拟机，通常需要 20–45 秒。</p></div>
+              <div><b>等待系统启动</b><p>浏览器直接加载单个 <code>KIOS.img</code> 镜像（64 MB，无本地解压、无分卷）并启动 x86_64 虚拟机；首次下载后会自动缓存，之后刷新可快速启动。</p></div>
             </li>
             <li>
               <span class="num">2</span>
@@ -384,26 +384,48 @@ if (!window.crossOriginIsolated) {
 
 async function boot() {
   const t0 = performance.now();
-  setStep(1, '下载系统镜像与固件…', 16);
+  setStep(1, '下载单个系统镜像 KIOS.img（64 MB）与固件…', 16);
 
+  const IMG_URL = './assets/KIOS.img';
+  const IMG_CACHE = 'kios64-img-v2.4.0';
+  async function loadDiskImage() {
+    // 直接读取单个 KIOS.img，不做任何浏览器内解压；首次下载后写入 Cache Storage，刷新秒载
+    try {
+      if ('caches' in window) {
+        const cache = await caches.open(IMG_CACHE);
+        const hit = await cache.match(IMG_URL);
+        if (hit) {
+          const buf = await hit.arrayBuffer();
+          if (buf.byteLength === 64 * 1024 * 1024) return { disk: new Uint8Array(buf), cached: true };
+        }
+        const res = await fetch(IMG_URL);
+        if (!res.ok) throw new Error('系统镜像下载失败');
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常');
+        cache.put(IMG_URL, new Response(buf.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+        return { disk: new Uint8Array(buf), cached: false };
+      }
+    } catch (e) {
+      console.warn('[KIOS] 镜像缓存不可用，改为直接读取 KIOS.img:', e && e.message || e);
+    }
+    const res = await fetch(IMG_URL);
+    if (!res.ok) throw new Error('系统镜像下载失败');
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常');
+    return { disk: new Uint8Array(buf), cached: false };
+  }
   const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
   const romPromise = Promise.all(romNames.map(async (name) => {
     const res = await fetch('./assets/rom/' + name);
     if (!res.ok) throw new Error('固件下载失败：' + name);
     return [name, new Uint8Array(await res.arrayBuffer())];
   }));
-  const diskGzPromise = (async () => {
-    const res = await fetch('./assets/disk.img.gz');
-    if (!res.ok) throw new Error('系统镜像下载失败');
-    return new Uint8Array(await res.arrayBuffer());
-  })();
-  const [romPairs, gz] = await Promise.all([romPromise, diskGzPromise]);
+  const [{ disk, cached }, romPairs] = await Promise.all([loadDiskImage(), romPromise]);
 
-  setStep(2, '解压 KIOS64 已安装磁盘镜像（64 MB）…', 32);
-  await sleep(20);
-  const disk = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  if (disk.length < 64 * 1024 * 1024) throw new Error('解压后的磁盘镜像大小异常');
+  setStep(2, '直接载入 KIOS.img 并准备引导（无本地解压）…', 32);
+  await sleep(10);
   bootState.diskBytes = disk.length;
+  console.info('[KIOS] KIOS.img loaded:', disk.length, 'bytes, cacheHit:', cached);
 
   // ---------- 原始 PTY 对象：直接把 monitor stdio 接到 JS ----------
   const inQueue = [];
@@ -456,14 +478,14 @@ async function boot() {
       '-serial', 'none',
       '-M', 'pc', '-m', '512M', '-accel', 'tcg,tb-size=500',
       '-L', '/pack-rom/', '-nic', 'none',
-      '-drive', 'file=/pack-rootfs/disk.img,format=raw,if=ide',
+      '-drive', 'file=/pack-rootfs/KIOS.img,format=raw,if=ide',
       '-boot', 'c', '-no-reboot'
     ],
     preRun: [function (mod) {
       mod.FS.mkdir('/pack-rom');
       for (const [n, bytes] of romPairs) mod.FS.writeFile('/pack-rom/' + n, bytes);
       mod.FS.mkdir('/pack-rootfs');
-      mod.FS.writeFile('/pack-rootfs/disk.img', disk);
+      mod.FS.writeFile('/pack-rootfs/KIOS.img', disk);
     }]
   };
   const initEmscriptenModule = (await import('./assets/qemu/out.js')).default;
