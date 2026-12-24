@@ -187,9 +187,29 @@
     }
     emulator.add_listener("emulator-ready", function () {
       setStatus("模拟器就绪，KIOS 1.0 正在启动…", true);
-      setTimeout(function () {
-        setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
-      }, 2500);
+      var started = false;
+      function checkPaint() {
+        if (started) return;
+        var c = sc.querySelector("canvas");
+        if (c && c.width > 0 && c.height > 0) {
+          try {
+            var t = document.createElement("canvas"); t.width = 8; t.height = 8;
+            var tx = t.getContext("2d");
+            tx.drawImage(c, 0, 0, 8, 8, 0, 0, 8, 8);
+            var d = tx.getImageData(0, 0, 8, 8).data, lit = false;
+            for (var i = 0; i < d.length; i += 4) {
+              if (d[i] || d[i + 1] || d[i + 2]) { lit = true; break; }
+            }
+            if (lit) {
+              started = true;
+              setStatus("KIOS 1.0 已启动 — 点击屏幕开始操作", true);
+              return;
+            }
+          } catch (e) {}
+        }
+        setTimeout(checkPaint, 600);
+      }
+      checkPaint();
     });
     emulator.add_listener("download-complete", function () {
       setPct(100, 100);
