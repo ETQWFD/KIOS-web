@@ -4,9 +4,9 @@
 
 - 在线体验：https://etqwfd.github.io/KIOS-web/
 - 仓库：https://github.com/ETQWFD/KIOS-web
-- 当前镜像：KIOS64 **v2.4.0（Taihang）**，在 QEMU 中全新安装的 64 MB raw 磁盘镜像；网页端直接调用根路径 `KIOS.img`（`https://etqwfd.github.io/KIOS-web/KIOS.img`），不拆分、不在浏览器内解压
+- 当前镜像：KIOS64 **v2.8.0（Taihang）**，在 QEMU 中全新安装的 64 MB raw 磁盘镜像；网页端直接调用根路径 `KIOS.img`（`https://etqwfd.github.io/KIOS-web/KIOS.img`），不拆分、不在浏览器内解压
 - 默认语言：**中文（zh-CN）**
-- 初始状态：已完成 2.4 初始化（默认中文、管理员 `KIADIM` 免密），启动后直接进入登录界面，点击“登录”进入桌面（网页镜像预先完成 OOBE，避免浏览器软模拟写盘过慢；全新 ISO 安装仍会进入 OOBE）
+- 初始状态：已完成 2.8 初始化（默认中文、管理员 `KIADIM` 免密），启动后直接进入登录界面，点击“登录”进入桌面（网页镜像预先完成 OOBE，避免浏览器软模拟写盘过慢；全新 ISO 安装仍会进入 OOBE）
 
 ## 体验方式
 
@@ -18,7 +18,7 @@
 
 建议使用桌面版 Chrome / Edge 浏览器（需要 WebAssembly 线程与 `SharedArrayBuffer`）。站点通过 `coi-serviceworker.js` 自动补齐 COOP/COEP 跨源隔离响应头，首次打开会自动刷新一次。
 
-## KIOS64 2.4.0 更新内容
+## KIOS64 2.8.0 更新内容（含 2.5–2.8 累积修复）
 
 - **OOBE 自定义用户名与密码**：默认显示 `KIADIM` 可直接编辑；用户名非法 / 为空 / 已存在会给出提示；密码可留空；新用户名立即生效并动态切换用户目录与登录账户。
 - **“此电脑”过滤引导盘**：引导分区 `P:` 不再出现在“此电脑”列表和驱动器导航栏中，但仍保留在 `drives_scan()` 与磁盘管理中。
@@ -30,6 +30,15 @@
   - 保留全部用户数据：重置 `/system`，完整保留整个 `/user/<用户名>`（含配置与全部文件）。
   - 恢复归档保存在 `/system/reset/factory.tar.gz`，重置后自动写回自身，可反复执行重置。
 - **默认中文**：系统启动、OOBE、安装器与设置界面默认均为中文；图形界面（OOBE / 安装器 / 设置）不提供任何语言切换入口。
+
+### 2.6–2.8 新增与修复
+
+- **内核蓝屏（BSOD）与崩溃转储**：内核态 `#DE / #UD / #GP / #PF / #DF / #SS`、断言失败和显式 `kpanic` 触发纯蓝蓝屏；用户态异常只杀当前进程，不蓝屏。静态 `CrashDump`（寄存器、控制寄存器、原因、模块、4 KB 内核栈）保存到 `/system/dumps/crash-<epoch>.dmp`（4648 字节）；蓝屏界面显示停止码 / 失败模块 / 原因 / 进度条，10 秒倒计时自动重启或任意键立即重启；联网上传为预留接口（未配置服务器时静默跳过）。
+- **调试命令**：终端 `crash 1/2/3/4/255` 触发不同内核异常，`crashinfo` 查看转储。
+- **图片查看器**：24/32 位 BMP、8 位 RGB/RGBA 非隔行 PNG 解码；适配 / 100% / 200% / 400% 缩放，方向键平移；文件管理器与桌面双击图片分发。
+- **任务管理器**：进程 / 服务 / 启动三个页签，1 秒采样 CPU 与内存，支持结束任务与刷新。
+- **系统属性**：CPUID 处理器信息、TSC 频率估算、内存用量、作者与开发者信息。
+- **其他**：独立光标合成与增量 KIOSFS 同步，改善桌面卡顿与写盘耗时；默认中文、仅终端 `lang` 命令切换语言保持不变。
 
 ## 语言设置
 
@@ -56,8 +65,8 @@ lang zh-CN   # 恢复中文
 ```
 index.html                  网站页面（界面 + 启动/渲染/输入逻辑）
 coi-serviceworker.js        跨源隔离 Service Worker
-KIOS.img                    KIOS64 2.4.0 单文件系统镜像（64 MB，直接引导，无需解压）
-assets/qemu/                QEMU Wasm 运行时（out.js / wasm / worker）
+KIOS.img                    KIOS64 2.8.0 单文件系统镜像（64 MB，直接引导，无需解压）
+assets/qemu/                QEMU Wasm 运行时（out.js / wasm.gz / worker；wasm 以 gzip 传输，浏览器展开到内存）
 assets/rom/                 SeaBIOS / VGA BIOS 等固件
 ```
 
@@ -74,4 +83,4 @@ python3 -m http.server 8765
 ## 说明
 
 - 所有计算都发生在访问者浏览器本地，镜像与固件由 GitHub 仓库/Pages 静态分发。
-- 仓库仅保存一个根路径 `KIOS.img`（64 MB，小于 GitHub 单文件 100 MB 限制）；网页直接 fetch `https://etqwfd.github.io/KIOS-web/KIOS.img` 并写入 QEMU MEMFS，不在浏览器内解压，也不写入 Cache Storage。
+- 仓库仅保存一个根路径 `KIOS.img`（64 MB，小于 GitHub 单文件 100 MB 限制）；网页直接 fetch `https://etqwfd.github.io/KIOS-web/KIOS.img` 并写入 QEMU MEMFS，不在浏览器内解压镜像，也不写入 Cache Storage（`fetch(..., { cache: 'no-store' })` 禁用 HTTP 缓存，刷新即取最新镜像）。
