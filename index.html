@@ -257,7 +257,7 @@
           <ul class="steps">
             <li>
               <span class="num">1</span>
-              <div><b>等待系统启动</b><p>浏览器直接加载单个 <code>KIOS.img</code> 镜像（64 MB，无本地解压、无分卷）并启动 x86_64 虚拟机；首次下载后会自动缓存，之后刷新可快速启动。</p></div>
+              <div><b>等待系统启动</b><p>浏览器直接调用根路径 <code>KIOS.img</code>（64 MB，无本地解压、无分卷、无 Cache API 写缓存）并启动 x86_64 虚拟机；镜像地址：<code>https://etqwfd.github.io/KIOS-web/KIOS.img</code>。</p></div>
             </li>
             <li>
               <span class="num">2</span>
@@ -384,35 +384,16 @@ if (!window.crossOriginIsolated) {
 
 async function boot() {
   const t0 = performance.now();
-  setStep(1, '下载单个系统镜像 KIOS.img（64 MB）与固件…', 16);
+  setStep(1, '直接读取根路径 KIOS.img（64 MB）与固件…', 16);
 
-  const IMG_URL = './assets/KIOS.img';
-  const IMG_CACHE = 'kios64-img-v2.4.0';
+  const IMG_URL = './KIOS.img'; // 根路径直连：https://etqwfd.github.io/KIOS-web/KIOS.img
   async function loadDiskImage() {
-    // 直接读取单个 KIOS.img，不做任何浏览器内解压；首次下载后写入 Cache Storage，刷新秒载
-    try {
-      if ('caches' in window) {
-        const cache = await caches.open(IMG_CACHE);
-        const hit = await cache.match(IMG_URL);
-        if (hit) {
-          const buf = await hit.arrayBuffer();
-          if (buf.byteLength === 64 * 1024 * 1024) return { disk: new Uint8Array(buf), cached: true };
-        }
-        const res = await fetch(IMG_URL);
-        if (!res.ok) throw new Error('系统镜像下载失败');
-        const buf = await res.arrayBuffer();
-        if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常');
-        cache.put(IMG_URL, new Response(buf.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
-        return { disk: new Uint8Array(buf), cached: false };
-      }
-    } catch (e) {
-      console.warn('[KIOS] 镜像缓存不可用，改为直接读取 KIOS.img:', e && e.message || e);
-    }
+    // 直接请求根路径 KIOS.img 并送入 QEMU，不做本地解压，也不写入 Cache Storage 缓存
     const res = await fetch(IMG_URL);
-    if (!res.ok) throw new Error('系统镜像下载失败');
+    if (!res.ok) throw new Error('KIOS.img 加载失败（HTTP ' + res.status + '）');
     const buf = await res.arrayBuffer();
-    if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常');
-    return { disk: new Uint8Array(buf), cached: false };
+    if (buf.byteLength !== 64 * 1024 * 1024) throw new Error('KIOS.img 大小异常：' + buf.byteLength);
+    return new Uint8Array(buf);
   }
   const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
   const romPromise = Promise.all(romNames.map(async (name) => {
@@ -420,12 +401,12 @@ async function boot() {
     if (!res.ok) throw new Error('固件下载失败：' + name);
     return [name, new Uint8Array(await res.arrayBuffer())];
   }));
-  const [{ disk, cached }, romPairs] = await Promise.all([loadDiskImage(), romPromise]);
+  const [disk, romPairs] = await Promise.all([loadDiskImage(), romPromise]);
 
-  setStep(2, '直接载入 KIOS.img 并准备引导（无本地解压）…', 32);
+  setStep(2, '直接载入 KIOS.img 并准备引导（无解压、无缓存）…', 32);
   await sleep(10);
   bootState.diskBytes = disk.length;
-  console.info('[KIOS] KIOS.img loaded:', disk.length, 'bytes, cacheHit:', cached);
+  console.info('[KIOS] KIOS.img loaded:', disk.length, 'bytes (direct, no-cache)');
 
   // ---------- 原始 PTY 对象：直接把 monitor stdio 接到 JS ----------
   const inQueue = [];
