@@ -57,8 +57,3 @@ assets/qemu/                out.js / qemu-system-x86_64.wasm.gz / worker
 assets/rom/                 SeaBIOS / VGA BIOS 等固件
 ```
 
-## 诚实边界
-
-- QEMU Wasm 的线程与共享内存依赖 `SharedArrayBuffer` 和跨源隔离；部分应用内嵌浏览器/无痕模式会禁用 Service Worker，此时页面会明确提示改用系统 Chrome / Edge / Firefox，而不能凭空绕过浏览器安全限制。
-- 软件 TCG 模拟在手机上帧率有限；已通过压缩、缓存、减少 framebuffer 轮询降低等待，但不会达到原生系统速度。
-- 仓库不再包含 KIOS 1.0（32 位）或 v86 页面；全部在线体验只运行 64 位 KIOS64 2.8.0。
