@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIOS64 2.8.0 (x86_64) — KIOS Web 在线体验</title>
+<title>KIOS64 2.16.0 (x86_64) — KIOS Web 在线体验</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230078d4'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3EK%3C/text%3E%3C/svg%3E">
 <meta name="description" content="KIOS64 Web：基于 QEMU Wasm 的浏览器端 x86_64 虚拟机，在线体验 KIADIM 开发的 KIOS64 桌面操作系统。">
 <style>
@@ -244,12 +244,12 @@
       <div class="logo" aria-hidden="true">K</div>
       <div>
         <h1>KIOS64 Web</h1>
-        <p>自研 x86_64 中文桌面操作系统 · KIOS64 2.8.0（仅 64 位）</p>
+        <p>自研 x86_64 中文桌面操作系统 · KIOS64 2.16.0（仅 64 位）</p>
       </div>
     </div>
     <div class="top-actions">
       <button class="ghost-btn" id="fsTopBtn" type="button" style="cursor:pointer;font-family:inherit">⛶ 全屏</button>
-      <span class="version-chip"><i></i>KIOS64 v2.8.0 · x86_64 · Taihang</span>
+      <span class="version-chip"><i></i>KIOS64 v2.16.0 · x86_64 · Shaoxing</span>
       <a class="ghost-btn" href="https://github.com/ETQWFD/KIOS-web" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.56.1.77-.24.77-.54v-2.08c-3.15.68-3.82-1.34-3.82-1.34-.51-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.35-2.65 5.3-5.17 5.59.41.35.77 1.04.77 2.1v3.11c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .7Z"/></svg>
         GitHub 仓库
@@ -319,15 +319,15 @@
           <ul class="steps">
             <li>
               <span class="num">1</span>
-              <div><b>首次加载并自动缓存</b><p>首次打开下载压缩镜像 <code>KIOS.img.gz</code>（约 3.6 MB）与 QEMU 运行环境（约 13.7 MB），总下载约 17.7 MB；两路都有实时下载进度、缓存状态与逐字节解压进度。下载完成后自动存入浏览器 Cache Storage，<b>刷新页面、再次打开或重启系统都不会重新下载</b>；从本地缓存读取后只在内存中流式解压。仅运行 64 位 x86_64 的 KIOS64 2.8.0。</p></div>
+              <div><b>首次加载并自动缓存</b><p>首次打开下载压缩镜像 <code>KIOS.img.gz</code>（约 11.3 MB）与 QEMU 运行环境（约 13.7 MB），总下载约 25.0 MB；两路都有实时下载进度、缓存状态与逐字节解压进度。下载完成后自动存入浏览器 Cache Storage，<b>刷新页面、再次打开或重启系统都不会重新下载</b>；从本地缓存读取后只在内存中流式解压。仅运行 64 位 x86_64 的 KIOS64 2.16.0。</p></div>
             </li>
             <li>
               <span class="num">2</span>
-              <div><b>登录进入桌面</b><p>网页镜像已完成 2.8 初始化并保留登录界面（默认中文、管理员 <code>KIADIM</code> 免密）。启动完成后直接点击“登录”即可进入桌面；全新安装 ISO 首次启动仍会进入 OOBE 向导，支持自定义用户名与密码（可留空）。</p></div>
+              <div><b>登录进入桌面</b><p>网页镜像已完成 2.16 初始化并保留登录界面（默认中文、管理员 <code>KIADIM</code> 免密）。启动完成后直接点击“登录”即可进入桌面；全新安装 ISO 首次启动仍会进入 OOBE 向导，支持自定义用户名与密码（可留空）。</p></div>
             </li>
             <li>
               <span class="num">3</span>
-              <div><b>开始体验</b><p>默认中文界面。双击桌面图标打开“此电脑”“文件管理器”“任务管理器”“关于 KIOS64”等应用；文件管理器进入 <code>Pictures</code> 双击 PNG/BMP 可体验图片查看器。点击画面右上角或下方“全屏”按钮可放大；点“重启系统”直接复位虚拟机（不刷新页面、不重新下载、不重新解压）。</p></div>
+              <div><b>开始体验</b><p>默认中文界面。双击桌面图标打开“文件管理器”“设置”“任务管理器”“关于 KIOS64”等应用；文件管理器可浏览系统盘、用户目录与图片。点击画面右上角或下方“全屏”按钮可放大；点“重启系统”直接复位虚拟机（不刷新页面、不重新下载、不重新解压）。</p></div>
             </li>
           </ul>
         </div>
@@ -342,17 +342,15 @@ lang zh-CN   <span># 恢复中文</span></code></pre>
         </div>
 
         <div class="card">
-          <h2>2.8 更新内容</h2>
+          <h2>2.16 更新内容</h2>
           <ul class="feature-list">
-            <li>OOBE 自定义用户名与可选密码，动态用户目录与登录账户</li>
-            <li>“此电脑”过滤引导分区 P:，新增系统盘 / 数据盘 / 引导盘图标</li>
-            <li>已安装系统自动隐藏“安装程序”，live 启动仍可直接安装</li>
-            <li>设置中“重置此系统”：完整重置、保留个人文件、保留全部用户数据，支持重复重置</li>
-            <li><b>内核蓝屏 BSOD + 崩溃转储</b>：仅内核态异常触发，用户态程序崩溃只结束进程；蓝屏显示停止码、失败模块、原因与进度条，转储写入 <code>O:\system\dumps\crash-*.dmp</code>，联网上传接口已预留（当前静默跳过）</li>
-            <li><b>图片查看器</b>：支持 24/32 位 BMP 与 8 位 RGB/RGBA PNG，自适应/100%%/200%%/400%% 缩放、方向键平移；Pictures 中内置示例 PNG 与 BMP</li>
-            <li><b>任务管理器</b>：进程 / 服务 / 启动三页签，实时 CPU%%、内存占用、刷新与结束任务；低权限进程禁止结束</li>
-            <li><b>系统属性</b>：展示作者 <code>KIOS ET</code>、开发者 <code>KIADIM (KIOS Dev Team)</code>、版本、CPUID 型号/厂商/指令集、内存用量与当前用户</li>
-            <li><b>性能与体验</b>：独立鼠标光标合成、增量文件系统同步降低卡顿；全系统默认中文，仅终端 <code>lang</code> 命令可切换语言</li>
+            <li><b>图标一致性修复</b>：四窗品牌只保留在 GRUB、开机动画、OOBE 与开始按钮/开始菜单头部；桌面应用、任务管理器进程、窗口标题栏、任务栏按钮全部改用专属图标或 <code>.ki</code> 内嵌图标，未知程序显示灰底 <code>?</code></li>
+            <li><b>窗口交互增强</b>：150ms 打开动画；拖动标题栏仅显示随手的虚线预览框，松手才移动；拖到左右/顶部边缘吸附半屏/最大化；任务栏窗口按钮右键菜单（还原/最大化/最小化/关闭）与悬停 500ms 标题提示</li>
+            <li><b>安装器与磁盘</b>：支持 IDE / AHCI / virtio-blk / virtio-scsi；无盘 Live 启动给出空状态与“重新扫描磁盘”；自动创建 FAT16 引导分区与 KIOSFS 数据分区，安装后可从硬盘启动并进入 OOBE</li>
+            <li><b>桌面与主题</b>：PNG/JPG 自定义壁纸与文件选择器；明暗主题覆盖设置、文件管理器、任务管理器、系统属性、磁盘管理、重置此系统；任务栏重做；<code>.ki</code> 元数据统一读头部名称与内嵌图标；D-Bus 通知进入通知中心</li>
+            <li><b>稳定性与内存</b>：内核堆升级为 16 类 size-class free list，<code>kmfree</code> 真实回收复用；看门狗 60 秒长跑不蓝屏、<code>wdsim</code> 5 秒触发 STOP 0xFC；<code>dep install</code> Ed25519 验签与 Python Lite 回归</li>
+            <li><b>保留 2.11 能力</b>：Ed25519 签名 <code>.kpg</code>、RTC 软件偏移、终端网络栈（e1000 / DNS / TCP / HTTP）、VNC 客户端（桥接非原生 QQ）、全局剪贴板与快捷键、三语切换</li>
+            <li><b>尚未完成（如实说明）</b>：QQ 原生兼容的 DT_NEEDED/dlopen、TLS/HTTPS、<code>_NET_SYSTEM_TRAY</code> 托盘、AC97 音频、X11 SHM、已装盘 GRUB 图形主题未实现；X11 输入回传代码已写但缺并发端到端证据；微信 2.x 不可行</li>
           </ul>
         </div>
 
@@ -367,7 +365,7 @@ lang zh-CN   <span># 恢复中文</span></code></pre>
 
   <footer class="footer">
     <span>KIOS64 Web · 浏览器端 x86_64 系统体验 · 默认中文 / 终端命令切换语言</span>
-    <span>Powered by <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">QEMU Wasm</a> · 镜像安装自 KIOS64 v2.8.0</span>
+    <span>Powered by <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">QEMU Wasm</a> · 镜像安装自 KIOS64 v2.16.0</span>
   </footer>
 </div>
 
@@ -509,16 +507,16 @@ if (window.crossOriginIsolated) {
   }, 250);
 }
 
-const CACHE_NAME = 'kios64-web-cache-v3';
+const CACHE_NAME = 'kios64-web-cache-v5';
 const CACHE_KEYS = {
-  img: './__cache__/KIOS.img.gz?v=2.8.0',
-  wasm: './__cache__/qemu-system-x86_64.wasm.gz?v=2.8.0'
+  img: './__cache__/KIOS.img.gz?v=2.16.0',
+  wasm: './__cache__/qemu-system-x86_64.wasm.gz?v=2.16.0'
 };
 const IMG_GZ_URL = './KIOS.img.gz';
 const WASM_GZ_URL = './assets/qemu/qemu-system-x86_64.wasm.gz';
 const IMG_RAW_SIZE = 64 * 1024 * 1024;
 const WASM_RAW_SIZE = 40799480;
-const IMG_GZ_SIZE = 3721889;
+const IMG_GZ_SIZE = 11813046;
 const WASM_GZ_SIZE = 14389952;
 const MB = 1048576;
 const fmtMB = (n) => (n / MB).toFixed(n >= 10 * MB ? 1 : 2);
@@ -654,7 +652,7 @@ async function boot() {
     return { cache, note: 'Cache Storage 已就绪' };
   })();
 
-  setStep(1, '读取本地缓存 / 下载压缩镜像与 QEMU 运行环境（首次约 17.7 MB）…', 4);
+  setStep(1, '读取本地缓存 / 下载压缩镜像与 QEMU 运行环境（首次约 25.0 MB）…', 4);
   dlState = { imgGot: 0, imgTotal: IMG_GZ_SIZE, wasmGot: 0, wasmTotal: WASM_GZ_SIZE, imgCached: false, wasmCached: false };
   const imgOpt = { key: CACHE_KEYS.img, url: IMG_GZ_URL, expectedGz: IMG_GZ_SIZE, which: 'img', cached: false };
   const wasmOpt = { key: CACHE_KEYS.wasm, url: WASM_GZ_URL, expectedGz: WASM_GZ_SIZE, which: 'wasm', cached: false };
@@ -667,7 +665,7 @@ async function boot() {
   const wasmPromise = getCompressedAsset(wasmOpt, doCache.cache, dlState).then((b) => { dlState.wasmCached = wasmOpt.cached; dlState.wasmTotal = Math.max(dlState.wasmTotal, b.length); dlState.wasmGot = b.length; updateDlBar(); return b; });
   const romNames = ['bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin', 'efi-virtio.rom'];
   const romPromise = Promise.all(romNames.map(async (name) => {
-    const key = './__cache__/rom/' + name + '?v=2.8.0';
+    const key = './__cache__/rom/' + name + '?v=2.16.0';
     if (doCache.cache) {
       try {
         const hit = await doCache.cache.match(key);
