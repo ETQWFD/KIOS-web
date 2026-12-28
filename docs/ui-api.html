@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>KIOS64 文档 - ui-api</title><body style="background:#060c17;margin:0;font-family:system-ui"><p style="text-align:center;padding-top:24px"><a href="../" style="color:#4da3ff">← KIOS64 首页</a></p><pre style="white-space:pre-wrap;font:14px/1.7 ui-monospace,monospace;max-width:960px;margin:40px auto;color:#dbe7f5;background:#0b1424;padding:24px;border-radius:12px"># KIOS64 UI 弹窗/窗口 API 示例
+
+## 窗口
+```c
+int win = kios_window_create(&quot;我的应用&quot;, 160, 120, 560, 380);
+kios_window_on_paint(win, on_paint, app_ctx);
+kios_window_on_key(win, on_key, app_ctx);
+```
+内置 .ki 应用使用 `api-&gt;wm_create(...)`、`api-&gt;wm_draw_text(win, x, y, &quot;文本&quot;)`；窗口自带圆角 8px、6px 边缘 8 方向缩放（可缩放窗口）、最大化/最小化/关闭按钮。
+
+## 对话框与 Toast
+- 内核内置确认框 `ui_confirm_open(title, msg, on_yes)`；任务栏下方弹出 `desktop_toast(&quot;提示文本&quot;)`。
+- 任务管理器/浏览器/终端均通过原生窗口 + Toast 反馈（如 Ctrl+W 关闭终端、下载空间不足提示）。
+
+## 事件与 IME
+- 键盘事件通过 `on_key` 回调（含修饰键 `MOD_CTRL` 等）；文本输入经 IME 回调 `on_text`/`on_backspace`。
+- 浏览器支持 Ctrl+L 地址栏、Ctrl+T/W 标签页、Ctrl+D 下载、F3 下载面板。
+- 终端支持 Ctrl+C 复制、Ctrl+V 粘贴、Ctrl+L 清屏、Ctrl+A 全选、Ctrl+W 关闭窗口。
+
+## 标准控件
+`ui_button`、`ui_list_item`、`fb_roundrect`、`fb_draw_text_center`；主题通过 `theme_cur()` 取色（深/浅色自动切换）。
+</pre></body></html>

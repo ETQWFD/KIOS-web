@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>KIOS64 文档 - packaging-guide</title><body style="background:#060c17;margin:0;font-family:system-ui"><p style="text-align:center;padding-top:24px"><a href="../" style="color:#4da3ff">← KIOS64 首页</a></p><pre style="white-space:pre-wrap;font:14px/1.7 ui-monospace,monospace;max-width:960px;margin:40px auto;color:#dbe7f5;background:#0b1424;padding:24px;border-radius:12px"># KIOS64 打包手册（2.39）
+
+## 1. 分发格式
+| 格式 | 用途 | 安装 |
+|---|---|---|
+| `.ki` | 系统内置原生应用（打进 initrd） | 预装 |
+| `.kpg` | 第三方应用包（签名 tar.gz） | `dep install &lt;name&gt;` |
+| `.deb` | Linux 兼容包（仅部分可用） | `kios-dpkg`/终端安装（依赖缺失会列出） |
+
+## 2. `.kpg` 结构
+```
+hello_pkg/
+├── manifest.kpg
+├── bin/hello.ki
+├── icons/hello.bmp
+└── share/examples/hello.txt
+```
+
+## 3. `manifest.kpg` 字段
+```
+#kpg v1
+name=hello
+display=Hello KIOS
+version=1.0.0
+author=KIOS Dev
+depends=libkios
+provides=hello
+desktop=Hello KIOS:icons/hello.bmp:bin/hello.ki
+main=bin/hello.ki
+```
+支持 `depends` / `provides` 字段；冲突字段 `conflicts` 在安装前检查（如某依赖缺失只提示、不阻塞安装）。
+
+## 4. 打包命令
+```sh
+dotnet tools/cs/KiosToolkit/bin/Release/net8.0/KiosToolkit.dll mkkpg \
+  --dir hello_pkg --out build/repo/hello.kpg --key tools/keys/kios_dev_ed25519.pem
+```
+签名：tar.gz 首成员 `SIGNATURE`（Ed25519），签名对象为去掉签名成员后 payload 的 SHA-256。
+开发密钥 `tools/keys/kios_dev_ed25519.pem` 仅用于本地；生产密钥必须放 CI Secrets。
+
+## 5. 图标规范
+- 每个应用到 `assets/res/&lt;app&gt;/` 放 `icon-16.bmp` / `icon-32.bmp` / `icon-48.bmp`（32 位带 alpha）。
+- 核心图标由 `tools/mkicons_v2.py` 从 `assets/icons/svg/` 栅格化（Fluent UI System Icons，MIT；自绘 SVG 已注明）。
+- 无图标应用自动回退 `/system/icons/unknown.bmp`。
+
+## 6. 发布
+```sh
+gh release create v2.39.0 kios64.iso --title &quot;KIOS64 2.39.0&quot; --notes &quot;...&quot;
+```
+静态站点 `KIOS-web/` 的 `docs/`、`samples/` 随 GitHub Pages 部署。
+</pre></body></html>

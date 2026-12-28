@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>KIOS64 文档 - dev-guide</title><body style="background:#060c17;margin:0;font-family:system-ui"><p style="text-align:center;padding-top:24px"><a href="../" style="color:#4da3ff">← KIOS64 首页</a></p><pre style="white-space:pre-wrap;font:14px/1.7 ui-monospace,monospace;max-width:960px;margin:40px auto;color:#dbe7f5;background:#0b1424;padding:24px;border-radius:12px"># KIOS64 应用开发手册（2.39）
+
+&gt; KIOS64 是自研 x86_64 内核（非 Linux）；Linux ABI 只是用户态兼容层。
+
+## 1. 环境准备
+- 宿主：Linux（Ubuntu 22.04）或 Windows + WSL2
+- 工具链：`gcc-x86_64`、`.NET 8`（KiosToolkit）、Python 3
+- 从源码构建：`cd kios64 &amp;&amp; make -j4`（产物 `kios64.iso`）
+
+## 2. 第一个 .ki 应用（C）
+```c
+#include &lt;kios.h&gt;
+int kmain(void) {
+    kios_print(&quot;hello from KIOS64 native app\n&quot;);
+    return 0;
+}
+```
+SDK 声明头：`sdk/include/kios.h`（控制台输出、KIOSFS 读写、窗口创建/绘制/回调、退出）。
+完整 C++ `KiosKiApi` 动态 ABI 尚未冻结；当前 `.ki` 内置应用由内核 `api/kios_api.hpp` 打包流程提供，第三方 C 应用请按 `docs/KIOS64-C-SDK.md`。
+
+## 3. 打包内置 .ki
+```sh
+# 资源目录：16/32/48 三档 BMP（透明 32 位 BMP）
+python3 tools/mkicons_v2.py          # 从 assets/icons/svg/ 栅格化统一图标
+make -j4                              # KiosToolkit mkki 把资源嵌入 .ki v4
+```
+产物放入 `build/initrd_root/system/apps/&lt;name&gt;.ki`，或作为 `.kpg` 通过 `dep install &lt;name&gt;` 分发。
+图标缺失时桌面/文件管理器统一显示 `assets/icons/unknown.bmp`（未知程序图标）。
+
+## 4. KiosKiApi 常用接口（内置 .ki 应用）
+| API | 用途 |
+|---|---|
+| `wm_create(x,y,w,h,title)` | 创建窗口 |
+| `wm_draw_text(win,x,y,s)` | 绘制文本 |
+| `wm_draw_rect(...)` | 绘制矩形 |
+| `wm_set_app(win,name,icon_path)` | 设置应用名与图标 |
+| `wm_set_event_handler(...)` | 注册鼠标/键盘/文本回调 |
+| `launch_linux(path,argv,n)` | 启动 Linux ELF（兼容层） |
+| `setenv(k,v)` / `fs_load` / `fs_write_file` / `toast` | 环境、文件、提示 |
+
+## 5. 调试
+- 串口日志：QEMU `-serial file:...`
+- 崩溃转储：`/system/dumps/crash-&lt;epoch&gt;.dmp`
+- `make check`：语言包（3 语言 775 keys）、secure_pack（无源码泄露、stripped）
+
+## 6. ABI 稳定性
+`api_version` 字段用于区分版本，扩展字段追加尾部。当前 C SDK 仅声明头，不承诺向后兼容；Linux ABI 兼容层不保证完整 GNU 用户态（`which` 会明确提示）。
+</pre></body></html>
